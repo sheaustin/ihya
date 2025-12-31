@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ihya Explorer V.3 - Intisari Ihya Ulumudin & Progress</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Mengganti font utama menjadi Calibri (menggunakan 'sans-serif' sebagai fallback) dan Amiri untuk Arabic -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    // MENGGANTI FONT MENJADI CALIBRI
+                    fontFamily: { 
+                        sans: ['Calibri', 'sans-serif'], 
+                        serif: ['Calibri', 'sans-serif'], 
+                        arabic: ['Amiri', 'serif'] 
+                    },
+                    colors: { 
+                        // Warna soft/elegan baru (Sky/Navy-like, Sand/Beige, Soft Green, Soft Pink)
+                        primary: { 50: '#f0f4f8', 100: '#e0eaf3', 200: '#c3d8e9', 500: '#547d9e', 600: '#4a6f8a', 800: '#324a5d', 900: '#1e2b34' }, 
+                        sand: { 50: '#fffbf2', 100: '#fef5d8', 200: '#fde4a7', 500: '#fbbc05', 600: '#e0a504', 800: '#916b03' }, 
+                        success: { 50: '#eef8f1', 100: '#d0f0d9', 200: '#a3e0b2', 500: '#34a853', 600: '#2d8b46', 800: '#1b5a2e', 900: '#154824' },
+                        warning: { 50: '#fef3f4', 100: '#fde3e6', 200: '#fcc7cc', 500: '#ea4335', 600: '#d03c2f', 900: '#8c271f' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* MENGUBAH FONT GLOBAL KE CALIBRI */
+        body {
+            font-family: 'Calibri', 'sans-serif';
+            color: #333333; /* Warna teks yang lebih elegan */
+        }
+        .arabic-text { font-family: 'Amiri', serif; direction: rtl; line-height: 2.4; font-size: 1.65rem; }
+        .nav-item.active, .nav-item-main.active { 
+            background-color: #e0eaf3; /* Primary 100 soft */
+            border-left-width: 4px; 
+            font-weight: 700; 
+            border-color: #547d9e; /* Primary 500 */
+            color: #324a5d; /* Primary 800 */
+        }
+        
+        ::-webkit-scrollbar { width: 6px; } 
+        ::-webkit-scrollbar-thumb { background: #b0b0b0; border-radius: 3px; }
+
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .dropdown-arrow { transition: transform 0.3s; }
+        .dropdown-open .dropdown-arrow { transform: rotate(180deg); }
+        
+        /* Tema LMS Elegance */
+        .rubu-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+        }
+        .rubu-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+        }
+        /* Mengubah perilaku dropdown kitab agar terbuka secara default pada layar besar */
+        .rubu-card .kitab-dropdown {
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out, opacity 0.4s ease-in-out, margin-top 0.3s ease;
+        }
+        .rubu-card:hover .kitab-dropdown, .rubu-card.dropdown-open .kitab-dropdown {
+            max-height: 500px;
+            opacity: 1;
+            margin-top: 1rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* Styling Quiz */
+        .quiz-option {
+            transition: background-color 0.2s, border-color 0.2s;
+            cursor: pointer;
+        }
+        .quiz-option:hover:not(.correct):not(.wrong) {
+            background-color: #f0f4f8; /* Primary 50 */
+            border-color: #c3d8e9; /* Primary 200 */
+        }
+        .quiz-option.correct {
+            background-color: #eef8f1; /* Success 50 */
+            border-color: #34a853; /* Success 500 */
+            font-weight: bold;
+        }
+        .quiz-option.wrong {
+            background-color: #fef3f4; /* Warning 50 */
+            border-color: #ea4335; /* Warning 500 */
+        }
+        .quiz-option.disabled {
+            pointer-events: none;
+        }
+
+        /* Styling Progress Bar */
+        #progress-bar-fill {
+            transition: width 1s ease-in-out;
+        }
+        .progress-indicator {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background-color: rgba(52, 168, 83, 0.2); /* Soft green overlay */
+            transition: width 0.5s ease;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-primary-50 h-screen flex overflow-hidden text-gray-800">
+
+    <!-- SIDEBAR / NAVIGATION -->
+    <aside class="w-80 bg-white border-r border-gray-200 flex-col h-full hidden md:flex shadow-xl z-20" id="sidebar">
+        <div class="p-6 bg-primary-800 text-white shrink-0 shadow-md">
+            <h1 class="font-serif text-2xl font-bold tracking-wide">IHYA EXPLORER V.3</h1>
+            <p class="text-xs text-primary-200 mt-2 font-medium">LMS Intisari Ihya Ulumuddin</p>
+            
+            <!-- PROGRESS BAR BARU -->
+            <div class="mt-4">
+                <p class="text-xs font-semibold mb-1 text-primary-200">Progress Membaca:</p>
+                <div class="w-full bg-primary-600 rounded-full h-2.5 relative">
+                    <div id="progress-bar-fill" class="h-2.5 rounded-full bg-success-500" style="width: 0%"></div>
+                    <span id="progress-text" class="absolute right-0 top-0 -mt-5 text-xs font-bold text-success-300">0% (0/40)</span>
+                </div>
+            </div>
+            <!-- AKHIR PROGRESS BAR -->
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto p-4 space-y-2">
+            <div class="space-y-1 mb-4">
+                <button onclick="loadPage('pengantar')" id="btn-pengantar" class="nav-item-main w-full text-left px-4 py-3 rounded-lg hover:bg-primary-100 text-sm font-bold transition-all flex items-center gap-3 text-primary-800 border-l-4 border-transparent">
+                    <span>📚</span> Pengantar Kitab
+                </button>
+                <button onclick="loadPage('biografi')" id="btn-biografi" class="nav-item-main w-full text-left px-4 py-3 rounded-lg hover:bg-primary-100 text-sm font-bold transition-all flex items-center gap-3 text-primary-800 border-l-4 border-transparent">
+                    <span>👳</span> Biografi Al-Ghazali & Infografis
+                </button>
+            </div>
+            
+            <div class="border border-primary-200 rounded-xl overflow-hidden shadow-sm">
+                <button onclick="toggleDropdown('rubu1-menu', this)" class="w-full flex justify-between items-center px-4 py-3 bg-success-50 hover:bg-success-100 text-success-800 text-xs font-bold uppercase tracking-wider transition-colors">
+                    <span>Rubu' I: Al-Ibadat</span>
+                    <svg class="w-4 h-4 dropdown-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div id="rubu1-menu" class="hidden bg-white py-1 space-y-0.5"></div>
+            </div>
+
+            <div class="border border-primary-200 rounded-xl overflow-hidden shadow-sm">
+                <button onclick="toggleDropdown('rubu2-menu', this)" class="w-full flex justify-between items-center px-4 py-3 bg-sand-50 hover:bg-sand-100 text-sand-800 text-xs font-bold uppercase tracking-wider transition-colors">
+                    <span>Rubu' II: Al-Adat</span>
+                    <svg class="w-4 h-4 dropdown-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div id="rubu2-menu" class="hidden bg-white py-1 space-y-0.5"></div>
+            </div>
+
+            <div class="border border-primary-200 rounded-xl overflow-hidden shadow-sm">
+                <button onclick="toggleDropdown('rubu3-menu', this)" class="w-full flex justify-between items-center px-4 py-3 bg-warning-50 hover:bg-warning-100 text-warning-900 text-xs font-bold uppercase tracking-wider transition-colors">
+                    <span>Rubu' III: Al-Muhlikat</span>
+                    <svg class="w-4 h-4 dropdown-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div id="rubu3-menu" class="hidden bg-white py-1 space-y-0.5"></div>
+            </div>
+
+            <div class="border border-primary-200 rounded-xl overflow-hidden shadow-sm">
+                <button onclick="toggleDropdown('rubu4-menu', this)" class="w-full flex justify-between items-center px-4 py-3 bg-primary-50 hover:bg-primary-100 text-primary-800 text-xs font-bold uppercase tracking-wider transition-colors">
+                    <span>Rubu' IV: Al-Munjiyat</span>
+                    <svg class="w-4 h-4 dropdown-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </button>
+                <div id="rubu4-menu" class="hidden bg-white py-1 space-y-0.5"></div>
+            </div>
+
+            <!-- MENU QUIZ BARU -->
+            <div class="pt-4 border-t border-gray-200">
+                <button onclick="loadPage('quiz')" id="btn-quiz" class="nav-item-main w-full text-left px-4 py-3 rounded-lg hover:bg-primary-100 text-sm font-bold transition-all flex items-center gap-3 text-primary-600 border-l-4 border-transparent">
+                    <span>🧠</span> 50 Pertanyaan Quiz
+                </button>
+            </div>
+            
+            <div class="h-6"></div>
+        </nav>
+
+        <div class="p-5 bg-gray-900 text-gray-400 text-xs border-t border-gray-800 shrink-0">
+            <p class="font-bold text-white text-sm mb-2">Developed by:</p>
+            <p class="font-semibold text-success-400">Eka Rahmat Hidayat, M.Si</p>
+			<p class="font-semibold text-gray-500">0857-10000-292 . IG @ngopi.hijrah</p>
+        </div>
+    </aside>
+
+    <!-- MOBILE HEADER -->
+    <div class="md:hidden fixed top-0 w-full bg-primary-800 text-white z-50 flex justify-between items-center p-4 shadow-md">
+        <div>
+            <span class="font-serif font-bold text-lg">Ihya Explorer V.3</span>
+            <p class="text-[10px] text-primary-200">LMS Quiz & Progress Edition</p>
+        </div>
+        <button onclick="document.getElementById('sidebar').classList.toggle('hidden'); document.getElementById('sidebar').classList.toggle('absolute'); document.getElementById('sidebar').classList.toggle('h-full');" class="text-white text-2xl">☰</button>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 h-full overflow-y-auto p-4 md:p-10 pt-24 md:pt-10 bg-primary-50 relative w-full">
+        <div id="content-area" class="max-w-4xl mx-auto pb-20"></div>
+    </main>
+
+    <script>
+        // =================================================================
+        // DATABASE LENGKAP (KITAB 1 - 40) - JANGAN DIUBAH
+        // [Immersive content redacted for brevity.]
+        // =================================================================
+        const dbIhya = {
+            // --- RUBU 1: IBADAT (1-10) ---
+            1: { 
+                t: "Kitab Al-Ilm (Ilmu)", a: "كتاب العلم", 
+                resume: ["Pertama, Al-Ghazali membangun distingsi krusial antara Fardhu 'Ain dan Fardhu Kifayah. Beliau berpendapat bahwa ilmu yang berkaitan dengan keadaan hati (seperti sabar, syukur, takut) dan tata cara ibadah harian adalah kewajiban individu (fardhu 'ain) bagi setiap Muslim.", "Kedua, ia menyoroti Bahaya Ilmu Tanpa Amal. Dalam pandangan Al-Ghazali, ilmu yang tidak diamalkan bukan hanya tidak berguna, tetapi akan berbalik menjadi penuntut di akhirat. Intelektualitas tanpa moralitas adalah bentuk kegilaan spiritual.", "Ketiga, terdapat kritik mendalam terhadap Budaya Debat (Jadal). Al-Ghazali mengamati bahwa banyak penuntut ilmu di zamannya terjebak dalam dialektika teologis hanya untuk mengalahkan lawan bicara, bukan mencari kebenaran.", "Keempat, ia merumuskan Adab Pedagogis. Hubungan guru dan murid digambarkan bukan sekadar transfer data, melainkan hubungan spiritual (suhbah). Guru adalah dokter jiwa yang harus diikuti resepnya oleh murid.", "Kelima, Al-Ghazali memberikan indikator Ulama Akhirat, yang ditandai dengan ketawadhu'an, gaya hidup sederhana, dan ketidaktertarikan pada pujian penguasa, berbeda dengan ulama dunia yang mengejar kemewahan."], 
+                matan: [
+                    {ar: "آفَةُ الْعِلْمِ الْخُيَلَاءُ", id: "Bencana ilmu adalah kesombongan (ujub/khuyala')."},
+                    {ar: "العِلْمُ بِلَا عَمَلٍ جُنُوْنٌ وَالْعَمَلُ بِلَا إِخْلَاصٍ لَا يُقْبَلُ", id: "Ilmu tanpa amal adalah gila, dan amal tanpa keikhlasan tidak diterima."},
+                    {ar: "مَنْ يُرِدِ اللهُ بِهِ خَيْرًا يُفَقِّهْهُ فِي الدِّينِ", id: "Siapa dikehendaki baik oleh Allah, dipahamkan agama."},
+                    {ar: "زَكَاةُ الْعِلْمِ أَنْ تُعَلِّمَهُ مَنْ لَا يَعْلَمُ", id: "Zakat ilmu adalah mengajarkannya kepada orang yang tidak tahu."},
+                    {ar: "هَتَفَ الْعِلْمُ بِالْعَمَلِ، فَإِنْ أَجَابَ وَإِلَّا ارْتَحَلَ", id: "Ilmu memanggil amal, jika amal menjawabnya ia tetap ada, jika tidak, ilmu akan pergi."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Mujadilah: 11", ar: "يَرْفَعِ اللَّهُ الَّذِينَ آمَنُوا مِنكُمْ وَالَّذِينَ أُوتُوا الْعِلْمَ دَرَجَاتٍ", id: "Allah angkat derajat orang-orang beriman di antaramu dan orang-orang yang diberi ilmu beberapa derajat."},
+                    {src: "QS. Fathir: 28", ar: "إِنَّمَا يَخْشَى اللَّهَ مِنْ عِبَادِهِ الْعُلَمَاءُ", id: "Hanyalah ulama yang takut kepada Allah di antara hamba-hamba-Nya."},
+                    {src: "HR. Muslim", ar: "مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ", id: "Barangsiapa menempuh suatu jalan untuk menuntut ilmu, Allah mudahkan baginya jalan ke surga."},
+                    {src: "HR. Ibn Majah", ar: "طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ", id: "Menuntut ilmu itu wajib bagi setiap muslim."},
+                    {src: "Atsar Muadz bin Jabal", ar: "تَعَلَّمُوْا الْعِلْمَ فَإِنَّ تَعَلُّمَهُ لِلَّهِ خَشْيَةٌ", id: "Belajarlah ilmu, karena mempelajarinya karena Allah adalah rasa takut (khashyah)."}
+                ]
+            },
+            2: { 
+                t: "Kitab Aqidah", a: "كتاب قواعد العقائد", 
+                resume: ["Pertama, Al-Ghazali menekankan Esensi Syahadat. Kalimat La ilaha illallah bukan sekadar mantra lisan, melainkan deklarasi pembebasan hati dari segala ketergantungan selain Allah.", "Kedua, ia menguraikan Sifat-Sifat Allah dengan metode jalan tengah (wasathiyah), menetapkan sifat-sifat kesempurnaan tanpa menyerupakannya dengan makhluk (tasybih) atau meniadakannya (ta'thil).", "Ketiga, pembahasan mendalam mengenai Eskatologi. Keyakinan pada azab kubur, Mizan (timbangan amal), dan Shirath (jembatan) bukan sekadar dogma, tetapi instrumen pengendali moralitas manusia di dunia.", "Keempat, konsep Bertingkatnya Iman menjadi sorotan. Iman tidak monolitik; ia bisa bertambah dengan ketaatan dan berkurang dengan kemaksiatan.", "Kelima, terdapat Larangan Spekulasi Metafisik yang berlebihan. Al-Ghazali memperingatkan bahaya memikirkan Dzat Allah yang melampaui kapasitas akal manusia."], 
+                matan: [
+                    {ar: "صَلَاحُ القُلُوْبِ بِالإِيْمَانِ وَفَسَادُهَا بِالشَّيْطَانِ", id: "Baiknya hati dengan iman dan rusaknya hati karena setan."},
+                    {ar: "لَيْسَ كَمِثْلِهِ شَيْءٌ وَهُوَ السَّمِيعُ الْبَصِيرُ", id: "Tidak ada sesuatu pun yang serupa dengan Dia. Dan Dia-lah Yang Maha Mendengar lagi Maha Melihat."},
+                    {ar: "كُلُّ مَا خَطَرَ بِبَالِكَ فَاللَّهُ بِخِلَافِ ذَلِكَ", id: "Segala yang terlintas di benakmu tentang Allah, maka Allah tidak serupa dengan itu (Allah beda dari bayanganmu)."},
+                    {ar: "إِيْمَانُ الْمُقَلِّدِ صَحِيْحٌ لَكِنَّهُ آثِمٌ بِتَرْكِ النَّظَرِ", id: "Iman taklid sah, tapi ia berdosa karena meninggalkan penelitian dan pengkajian (terutama bagi yang mampu)."},
+                    {ar: "لَا يُكَفَّرُ أَحَدٌ مِنْ أَهْلِ الْقِبْلَةِ", id: "Jangan kafirkan sesama muslim (selama masih menghadap kiblat dan meyakini rukun iman)."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Ikhlas: 1-4", ar: "قُلْ هُوَ اللَّهُ أَحَدٌ. اللَّهُ الصَّمَدُ. لَمْ يَلِدْ وَلَمْ يُولَدْ. وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ", id: "Katakanlah: Dia-lah Allah, Yang Maha Esa. Allah adalah tempat bergantung. Dia tidak beranak dan tidak diperanakkan. Dan tidak ada seorangpun yang setara dengan Dia."},
+                    {src: "QS. Al-Baqarah: 285", ar: "آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ", id: "Rasul telah beriman kepada Al-Quran yang diturunkan kepadanya dari Tuhannya, demikian pula orang-orang yang beriman."},
+                    {src: "Hadits Jibril", ar: "أَنْ تُؤْمِنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ وَالْيَوْمِ الْآخِرِ وَتُؤْمِنَ بِالْقَدَرِ خَيْرِهِ وَشَرِّهِ", id: "(Iman adalah) engkau beriman kepada Allah, malaikat-malaikat-Nya, kitab-kitab-Nya, rasul-rasul-Nya, hari akhir, dan takdir baik dan buruk."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "أُمِرْتُ أَنْ أُقَاتِلَ النَّاسَ حَتَّى يَشْهَدُوا أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللَّهِ", id: "Aku diperintahkan untuk memerangi manusia hingga mereka bersaksi bahwa tiada tuhan selain Allah dan Muhammad adalah Rasulullah."},
+                    {src: "Atsar Ali bin Abi Thalib", ar: "كَانَ اللهُ وَلَا مَكَانَ وَهُوَ الْآنَ عَلَى مَا كَانَ عَلَيْهِ", id: "Allah ada tanpa permulaan (azali) dan tanpa tempat, dan Dia sekarang tetap sebagaimana adanya (tidak berubah)."}
+                ]
+            },
+            3: { 
+                t: "Kitab Taharah", a: "كتاب أسرار الطهارة", 
+                resume: ["Pertama, Al-Ghazali memaparkan Hierarki Kesucian: (1) Menyucikan fisik, (2) Menyucikan anggota tubuh dari dosa, (3) Menyucikan hati dari akhlak tercela, dan (4) Menyucikan Sir dari selain Allah.", "Kedua, ia menjelaskan Filosofi Wudhu. Wudhu bukan sekadar syarat shalat, melainkan pembaruan janji dan pembasuhan dosa-dosa kecil.", "Ketiga, aspek Estetika dan Fitrah ditekankan melalui pembahasan siwak, memotong kuku, dan mencukur bulu, yang menunjukkan bahwa Islam mencintai keindahan.", "Keempat, pembahasan tentang Kebersihan Lingkungan (pakaian dan tempat shalat) dihubungkan dengan kesiapan mental menghadap Raja Diraja.", "Kelima, Air sebagai Simbol. Sifat air yang suci dan menyucikan serta menghidupkan bumi yang mati adalah metafora bagi ilmu ilahi yang menghidupkan hati yang mati."], 
+                matan: [
+                    {ar: "بُنِيَ الدِّيْنُ عَلَى النَّظَافَةِ", id: "Agama dibangun atas kebersihan."},
+                    {ar: "طَهَارَةُ القَلْبِ مِنْ الْأَخْلَاقِ الذَّمِيمَةِ شَطْرُ الإِيْمَانِ", id: "Suci hati dari akhlak tercela adalah separuh iman."},
+                    {ar: "السِّوَاكُ مَطْهَرَةٌ لِلْفَمِ مَرْضَاةٌ لِلرَّبِّ", id: "Siwak pembersih mulut dan diridhai oleh Tuhan."},
+                    {ar: "وَيْلٌ لِلْأَعْقَابِ مِنَ النَّارِ", id: "Celaka tumit yang tidak terbasuh (saat wudhu) karena ancaman api neraka."},
+                    {ar: "مَنْ طَهَّرَ ظَاهِرَهُ وَكَدَّرَ بَاطِنَهُ فَمَثَلُهُ كَمَثَلِ الْقَبْرِ", id: "Barangsiapa membersihkan lahirnya tapi mengotori batinnya, maka ia seperti kuburan (luar indah dalam busuk)."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Baqarah: 222", ar: "إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ", id: "Sesungguhnya Allah suka kepada orang-orang yang taubat dan suka kepada orang-orang yang mensucikan diri."},
+                    {src: "QS. Al-Muddatstsir: 4", ar: "وَثِيَابَكَ فَطَهِّرْ", id: "Dan bersihkanlah pakaianmu."},
+                    {src: "HR. Muslim", ar: "الطُّهُورُ شَطْرُ الْإِيمَانِ", id: "Bersuci (taharah) separuh iman."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "لَوْلَا أَنْ أَشُقَّ عَلَى أُمَّتِي لَأَمَرْتُهُمْ بِالسِّوَاكِ عِنْدَ كُلِّ صَلَاةٍ", id: "Kalau tidak karena memberatkan umatku, niscaya aku perintahkan mereka bersiwak pada setiap shalat."},
+                    {src: "Atsar", ar: "تَخَلَّلُوا فَإِنَّهُ نَقَاءٌ لِلْأَسْنَانِ وَجَلَاءٌ لِلْبَصَرِ", id: "Menyela-nyela (saat wudhu/makan) itu kebersihan bagi gigi dan kejernihan bagi mata."}
+                ]
+            },
+            4: { 
+                t: "Kitab Shalat", a: "كتاب أسرار الصلاة", 
+                resume: ["Pertama, Khusyu' sebagai Nyawa. Shalat tanpa khusyu' adalah seperti mayat tanpa nyawa; mungkin sah secara fiqih, tetapi tidak bernilai di sisi Allah.", "Kedua, Hudhurul Qalb (Kehadiran Hati) adalah syarat mutlak. Menuntut seorang yang shalat untuk memahami setiap makna bacaan.", "Ketiga, Shalat digambarkan sebagai Mi'raj Spiritual. Berdiri adalah kesiapan menghadap pengadilan Allah, rukuk adalah penghormatan, sujud adalah puncak kedekatan.", "Keempat, Persiapan Psikologis (Iqbal). Memutus keterikatan hati dengan dunia sebelum takbiratul ihram, seolah-olah ini adalah shalat terakhir.", "Kelima, Dimensi Sosial Berjamaah. Melatih ego untuk tunduk dalam barisan, mengikuti imam, dan merasakan kesetaraan di hadapan Allah."], 
+                matan: [
+                    {ar: "لَيْسَ لِلْمَرْءِ مِنْ صَلَاتِهِ إِلَّا مَا عَقَلَ مِنْهَا", id: "Pahala bagi seseorang dari shalatnya hanyalah sebatas apa yang ia sadari (pahami) dari shalat tersebut."},
+                    {ar: "الصَّلَاةُ مِيزَانٌ فَمَنِ اسْتَوْفَى اسْتَوْفَى لَهُ", id: "Shalat adalah timbangan, siapa menyempurnakan timbangannya, maka disempurnakan (pahalanya) baginya."},
+                    {ar: "إِنَّمَا الصَّلَاةُ تَمَسْكُنٌ وَتَوَاضُعٌ", id: "Shalat itu hanyalah merendahkan diri dan ketawadhu'an."},
+                    {ar: "أَقْرَبُ مَا يَكُوْنُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ فَأَكْثِرُوا الدُّعَاءَ", id: "Paling dekatnya seorang hamba dengan Tuhannya adalah ketika ia sujud, maka perbanyaklah doa."},
+                    {ar: "مَنْ لَمْ تَنْهَهُ صَلَاتُهُ عَنِ الْفَحْشَاءِ وَالْمُنْكَرِ لَمْ يَزْدَدْ مِنَ اللَّهِ إِلَّا بُعْدًا", id: "Shalat tak cegah maksiat, makin jauh dari Allah (karena shalatnya palsu/tanpa ruh)."}
+                ], 
+                dalil: [
+                    {src: "QS. Taha: 14", ar: "وَأَقِمِ الصَّلَاةَ لِذِكْرِي", id: "Dan dirikanlah shalat untuk mengingat Aku."},
+                    {src: "QS. Al-Mu'minun: 1-2", ar: "قَدْ أَفْلَحَ الْمُؤْمِنُونَ، الَّذِينَ هُمْ فِي صَلَاتِهِمْ خَاشِعُونَ", id: "Sungguh beruntunglah orang-orang yang beriman, (yaitu) orang-orang yang khusyu' dalam shalatnya."},
+                    {src: "Hadits (Nasai)", ar: "جُعِلَتْ قُرَّةُ عَيْنِي فِي الصَّلَاةِ", id: "Dijadikan penyejuk mataku (kebahagiaanku) dalam shalat."},
+                    {src: "Hadits Qudsi (Muslim)", ar: "قَسَمْتُ الصَّلَاةَ بَيْنِي وَبَيْنَ عَبْدِي نِصْفَيْنِ", id: "Aku bagi shalat (Al-Fatihah) antara Aku dan hamba-Ku menjadi dua bagian."},
+                    {src: "Atsar", ar: "رُبَّ قَائِمٍ لَا يَحْصُلُ لَهُ مِنْ قِيَامِهِ إِلَّا السَّهَرُ", id: "Banyak orang shalat (malam) yang tidak mendapat apa-apa dari shalatnya kecuali begadang (karena tidak ikhlas/khusyu')."}
+                ]
+            },
+            5: { 
+                t: "Kitab Zakat", a: "كتاب أسرار الزكاة", 
+                resume: ["Pertama, Zakat sebagai Pemutus Cinta Dunia. Mengeluarkannya adalah bukti bahwa cinta kepada Allah mengalahkan cinta pada materi.", "Kedua, Penyucian Jiwa dari Bakhil. Zakat berfungsi sebagai obat atau terapi untuk mengikis sifat kikir yang membinasakan.", "Ketiga, Adab Memberi. Memberi secara rahasia (sirr) lebih utama untuk menjaga keikhlasan, serta dilarang keras mengungkit-ungkit pemberian.", "Keempat, Rasa Syukur Eksistensial. Zakat fitrah adalah syukur atas kesehatan badan, zakat mal adalah syukur atas rezeki.", "Kelima, Selektivitas Mustahiq. Menyarankan memberikan zakat kepada orang-orang yang bertakwa dan ahli ilmu agar harta dikonversi menjadi ketaatan."], 
+                matan: [
+                    {ar: "الزَّكَاةُ طُهْرَةٌ لِلْمَالِ وَالنَّفْسِ", id: "Zakat adalah pembersih harta dan jiwa."},
+                    {ar: "مَا نَقَصَتْ صَدَقَةٌ مِنْ مَالٍ", id: "Harta tak kurang karena sedekah (justru bertambah berkahnya)."},
+                    {ar: "الخَيْرُ فِي السِّرِّ أَسْلَمُ لِلْقُلُوْبِ", id: "Kebaikan yang dirahasiakan lebih menyelamatkan hati (dari riya)."},
+                    {ar: "ابْدَأْ بِمَنْ تَعُولُ ثُمَّ الْأَقْرَبُ فَالْأَقْرَبُ", id: "Mulai dari tanggunganmu (keluarga), kemudian yang terdekat dan yang terdekat."},
+                    {ar: "الْبَخِيْلُ بَعِيْدٌ مِنَ اللَّهِ بَعِيْدٌ مِنَ النَّاسِ", id: "Pelit jauh dari Allah, jauh dari manusia, dekat dari neraka."}
+                ], 
+                dalil: [
+                    {src: "QS. At-Taubah: 103", ar: "خُذْ مِنْ أَمْوَالِهِمْ صَدَقَةً تُطَهِّرُهُمْ وَتُزَكِّيهِمْ بِهَا", id: "Ambil zakat dari harta mereka guna membersihkan dan mensucikan mereka dengannya."},
+                    {src: "QS. Al-Baqarah: 264", ar: "لَا تُبْطِلُوا صَدَقَاتِكُمْ بِالْمَنِّ وَالْأَذَىٰ", id: "Jangan batal sedekahmu dengan menyebut-nyebutnya dan menyakiti (perasaan si penerima)."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "بُنِيَ الْإِسْلَامُ عَلَى خَمْسٍ", id: "Islam dibangun atas lima perkara (salah satunya zakat)."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "الْيَدُ الْعُلْيَا خَيْرٌ مِنَ الْيَدِ السُّفْلَى", id: "Tangan di atas (memberi) lebih baik dari tangan di bawah (menerima)."},
+                    {src: "Atsar", ar: "إِنَّ الصَّدَقَةَ لَتُطْفِئُ غَضَبَ الرَّبِّ", id: "Sesungguhnya sedekah itu benar-benar memadamkan murka Allah."}
+                ]
+            },
+            6: { 
+                t: "Kitab Puasa", a: "كتاب أسرار الصيام", 
+                resume: ["Pertama, Tiga Derajat Puasa: Puasa Umum (perut/syahwat), Puasa Khusus (anggota tubuh), dan Puasa Khususul Khusus (hati).", "Kedua, Mematahkan Syahwat. Tujuan fisiologis puasa adalah melemahkan kekuatan fisik yang sering menjadi kendaraan setan.", "Ketiga, Lapar dan Kejernihan. Rasa lapar yang terkontrol dapat menjernihkan pikiran dan menajamkan mata hati (bashirah).", "Keempat, Integritas Puasa. Puasa batal secara batin jika seseorang melakukan ghibah atau berbohong, meskipun secara fiqih sah.", "Kelima, Ibadah Samadiyah. Puasa meniru sifat ketidaktergantungan Allah dan merupakan ibadah yang paling sulit dimasuki riya'."], 
+                matan: [
+                    {ar: "الصَّوْمُ نِصْفُ الصَّبْرِ", id: "Puasa separuh sabar."},
+                    {ar: "كَمْ مِنْ صَائِمٍ لَيْسَ لَهُ مِنْ صِيَامِهِ إِلَّا الْجُوعُ وَالْعَطَشُ", id: "Berapa banyak orang yang berpuasa, namun ia tidak mendapatkan dari puasanya kecuali lapar dan haus saja."},
+                    {ar: "إِذَا جَاعَ البَطْنُ شَبِعَتْ الْجَوَارِحُ وَصَفَا الْقَلْبُ", id: "Jika perut lapar, anggota tubuh kenyang (dari maksiat), dan hati pun bening."},
+                    {ar: "الصَّوْمُ جُنَّةٌ وَحِصْنٌ حَصِينٌ مِنَ النَّارِ", id: "Puasa perisai dan benteng yang kokoh dari api neraka."},
+                    {ar: "خُلُوفُ فَمِ الصَّائِمِ أَطْيَبُ عِنْدَ اللَّهِ مِنْ رِيحِ الْمِسْكِ", id: "Bau mulut orang yang berpuasa lebih harum di sisi Allah daripada aroma kesturi."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Baqarah: 183", ar: "كُتِبَ عَلَيْكُمُ الصِّيَامُ كَمَا كُتِبَ عَلَى الَّذِينَ مِنْ قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ", id: "Diwajibkan atas kamu berpuasa sebagaimana diwajibkan atas orang-orang sebelum kamu agar kamu bertakwa."},
+                    {src: "Hadits Qudsi (Muttafaq Alaihi)", ar: "الصَّوْمُ لِي وَأَنَا أَجْزِي بِهِ", id: "Puasa untuk-Ku dan Aku sendiri yang akan membalasnya."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "لِلصَّائِمِ فَرْحَتَانِ: فَرْحَةٌ عِنْدَ فِطْرِهِ وَفَرْحَةٌ عِنْدَ لِقَاءِ رَبِّهِ", id: "Dua kegembiraan puasa: saat berbuka dan saat bertemu Tuhannya."},
+                    {src: "Hadits (Bukhari)", ar: "مَنْ لَمْ يَدَعْ قَوْلَ الزُّورِ وَالْعَمَلَ بِهِ فَلَيْسَ لِلَّهِ حَاجَةٌ فِي أَنْ يَدَعَ طَعَامَهُ وَشَرَابَهُ", id: "Allah tak butuh laparnya orang yang tidak meninggalkan perkataan dusta dan perbuatan dusta."},
+                    {src: "Atsar", ar: "جَاهِدُوا أَنْفُسَكُمْ بِالْجُوعِ وَالْعَطَشِ فَإِنَّ الْجَسَدَ إِذَا جَاعَ لَمْ يَبْغِ", id: "Perangi nafsu kalian dengan lapar dan haus, karena tubuh jika lapar, ia tidak akan berbuat zalim."}
+                ]
+            },
+            7: { 
+                t: "Kitab Haji", a: "كتاب أسرار الحج", 
+                resume: ["Pertama, Simulasi Kematian. Ihram putih tak berjahit melambangkan kain kafan pembungkus jenazah.", "Kedua, Talbiyah sebagai Respon. Seruan 'Labbaik' adalah jawaban hamba atas panggilan Allah sejak zaman Ibrahim AS.", "Ketiga, Tawaf dan Kosmologi. Mengelilingi Ka'bah meniru gerakan malaikat mengelilingi Arsy, menjadikan Allah pusat orbit kehidupan.", "Keempat, Arafah dan Mahsyar. Wuquf di Arafah adalah miniatur Padang Mahsyar, tempat manusia menunggu pengadilan Ilahi.", "Kelima, Jumrah dan Perlawanan. Simbolisasi perlawanan abadi terhadap setan dan deklarasi perang melawan godaan."], 
+                matan: [
+                    {ar: "الحَجُّ عَرَفَةُ", id: "Haji itu (inti dan rukun terbesarnya) adalah wukuf di Arafah."},
+                    {ar: "مَنْ حَجَّ فَلَمْ يَرْفُثْ وَلَمْ يَفْسُقْ رَجَعَ كَيَوْمِ وَلَدَتْهُ أُمُّهُ", id: "Barangsiapa haji dan tidak berkata keji serta tidak berbuat fasik, ia pulang suci seperti bayi yang baru dilahirkan ibunya."},
+                    {ar: "الحَجُّ الْمَبْرُورُ لَيْسَ لَهُ جَزَاءٌ إِلَّا الْجَنَّةُ", id: "Haji yang mabrur tidak ada balasan baginya kecuali surga."},
+                    {ar: "زَادُ المُسَافِرِ التَّقْوَى", id: "Bekal seorang musafir adalah ketakwaan."},
+                    {ar: "الطَّوَافُ صَلَاةٌ إِلَّا أَنَّ اللَّهَ أَحَلَّ فِيهِ الْكَلَامَ", id: "Tawaf itu shalat, hanya saja Allah menghalalkan berbicara di dalamnya."}
+                ], 
+                dalil: [
+                    {src: "QS. Ali Imran: 97", ar: "وَلِلَّهِ عَلَى النَّاسِ حِجُّ الْبَيْتِ مَنِ اسْتَطَاعَ إِلَيْهِ سَبِيلًا", id: "Kewajiban haji bagi Allah atas manusia, yaitu bagi yang sanggup mengadakan perjalanan ke Baitullah."},
+                    {src: "QS. Al-Baqarah: 197", ar: "وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ", id: "Berbekallah, dan sesungguhnya sebaik-baik bekal adalah ketakwaan."},
+                    {src: "Hadits (Tirmidzi)", ar: "تَابِعُوا بَيْنَ الْحَجِّ وَالْعُمْرَةِ فَإِنَّهُمَا يَنْفِيَانِ الْفَقْرَ وَالذُّنُوبَ", id: "Iringilah haji dengan umrah (berulang-ulang), karena keduanya menghilangkan kemiskinan dan dosa."},
+                    {src: "Hadits (Nasai)", ar: "وَفْدُ اللَّهِ ثَلَاثَةٌ: الْغَازِي وَالْحَاجُّ وَالْمُعْتَمِرُ", id: "Tamu Allah ada tiga golongan: orang yang berperang (jihad), orang yang haji, dan orang yang umrah."},
+                    {src: "Atsar Ibn Abbas", ar: "مَا رُئِيَ الشَّيْطَانُ يَوْمًا هُوَ فِيهِ أَصْغَرُ وَلَا أَدْحَرُ وَلَا أَغْيَظُ مِنْهُ فِي يَوْمِ عَرَفَةَ", id: "Setan tidak pernah terlihat lebih kecil, lebih terhina, dan lebih marah daripada di hari Arafah."}
+                ]
+            },
+            8: { 
+                t: "Kitab Quran", a: "كتاب آداب تلاوة القرآن", 
+                resume: ["Pertama, Tartil dan Tadabbur. Larangan membaca terburu-buru; tujuan utama tilawah adalah perenungan.", "Kedua, Sinergi Tiga Alat. Tilawah yang benar melibatkan lisan, akal, dan hati.", "Ketiga, Personalisasi Ayat. Pembaca harus merasa bahwa setiap ayat ditujukan secara spesifik kepadanya.", "Keempat, Respon Emosional. Disunnahkan menangis atau berusaha menangis (tabaki) saat membaca ayat azab.", "Kelima, Pemuliaan Fisik. Adab seperti wudhu, menghadap kiblat, dan menundukkan kepala adalah cerminan penghormatan."], 
+                matan: [
+                    {ar: "زَيِّنُوا الْقُرْآنَ بِأَصْوَاتِكُمْ", id: "Hiasi Al-Quran dengan suara kalian."},
+                    {ar: "أَهْلُ الْقُرْآنِ هُمْ أَهْلُ اللَّهِ وَخَاصَّتُهُ", id: "Para pembaca Al-Quran adalah keluarga Allah dan orang-orang khusus-Nya."},
+                    {ar: "وَيْلٌ لِمَنْ قَرَأَهَا وَلَمْ يَتَفَكَّرْ فِيهَا", id: "Celaka bagi orang yang membaca ayat-ayat Al-Quran tanpa memikirkannya (mentadabburinya)."},
+                    {ar: "رُبَّ تَالٍ لِلْقُرْآنِ وَالْقُرْآنُ يَلْعَنُهُ", id: "Betapa banyak orang membaca Al-Quran, padahal Al-Quran melaknatnya (karena tidak mengamalkan)."},
+                    {ar: "الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ", id: "Orang yang mahir membaca Al-Quran akan bersama para malaikat yang mulia dan baik."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Muzzammil: 4", ar: "وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا", id: "Dan bacalah Al-Quran itu dengan perlahan-lahan (tartil)."},
+                    {src: "QS. Muhammad: 24", ar: "أَفَلَا يَتَدَبَّرُونَ الْقُرْآنَ أَمْ عَلَىٰ قُلُوبٍ أَقْفَالُهَا", id: "Maka apakah mereka tidak mentadabburi Al-Quran ataukah hati mereka terkunci?"},
+                    {src: "Hadits (Bukhari)", ar: "خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ", id: "Sebaik-baik kalian adalah yang belajar Al-Quran dan mengajarkannya."},
+                    {src: "Hadits (Muslim)", ar: "اقْرَءُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ", id: "Bacalah Al-Quran karena sesungguhnya ia akan datang pada hari kiamat sebagai pemberi syafaat bagi para pembacanya."},
+                    {src: "Atsar Ibn Mas'ud", ar: "يَنْبَغِي لِحَامِلِ الْقُرْآنِ أَنْ يُعْرَفَ بِلَيْلِهِ إِذَا النَّاسُ نَائِمُونَ", id: "Sudah selayaknya bagi penghafal/pengamal Al-Quran untuk dikenali melalui shalat malamnya saat orang lain tidur."}
+                ]
+            },
+            9: { 
+                t: "Kitab Dzikir", a: "كتاب الأذكار والدعوات", 
+                resume: ["Pertama, Dzikir Hati vs Lisan. Dzikir lisan hanyalah pintu gerbang menuju dzikir hati yang da'im.", "Kedua, Doa sebagai Sumsum Ibadah. Pengakuan kelemahan mutlak manusia dan kekuasaan mutlak Allah.", "Ketiga, Waktu Mustajab. Memanfaatkan waktu strategis seperti sepertiga malam dan hari Jumat.", "Keempat, Etika Berdoa. Merendahkan suara, penuh harap dan cemas, serta tidak tergesa-gesa.", "Kelima, Shalawat sebagai Kunci. Shalawat adalah garansi penerimaan doa karena Allah pasti menerima shalawat kepada kekasih-Nya."], 
+                matan: [
+                    {ar: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", id: "Ketahuilah, hanya dengan mengingat Allah (dzikir) hati menjadi tenang."},
+                    {ar: "الدُّعَاءُ مُخُّ الْعِبَادَةِ", id: "Doa adalah inti (sumsum/otak) dari ibadah."},
+                    {ar: "مَثَلُ الَّذِي يَذْكُرُ رَبَّهُ وَالَّذِي لَا يَذْكُرُهُ مَثَلُ الْحَيِّ وَالْمَيِّتِ", id: "Perumpamaan orang yang berdzikir kepada Tuhannya dan yang tidak berdzikir adalah seperti orang hidup dan orang mati."},
+                    {ar: "الدُّعَاءُ يَرُدُّ الْقَضَاءَ", id: "Doa menolak takdir (yang belum terjadi atau melunakkan yang sudah terjadi)."},
+                    {ar: "أَفْضَلُ الذِّكْرِ لَا إِلَهَ إِلَّا اللَّهُ وَأَفْضَلُ الدُّعَاءِ الْحَمْدُ لِلَّهِ", id: "Dzikir yang paling utama adalah Laa ilaha illallah dan doa yang paling utama adalah Alhamdulillah."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Baqarah: 152", ar: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", id: "Maka ingatlah kepada-Ku, niscaya Aku akan ingat (pula) kepadamu, dan bersyukurlah kepada-Ku, dan janganlah kamu mengingkari (nikmat)-Ku."},
+                    {src: "QS. Al-Baqarah: 186", ar: "وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ", id: "Dan apabila hamba-hamba-Ku bertanya kepadamu tentang Aku, maka (jawablah), bahwasanya Aku adalah dekat."},
+                    {src: "Hadits Qudsi (Bukhari)", ar: "أَنَا عِنْدَ ظَنِّ عَبْدِي بِي", id: "Aku sesuai dengan persangkaan hamba-Ku kepada-Ku."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "يَسْتَجِيبُ لِأَحَدِكُمْ مَا لَمْ يَعْجَلْ يَقُولُ دَعَوْتُ فَلَمْ يُسْتَجَبْ لِي", id: "Akan dikabulkan bagi salah seorang kalian selama ia tidak tergesa-gesa, yang berkata, 'Aku sudah berdoa tapi tidak dikabulkan'."},
+                    {src: "Atsar", ar: "مَنْ أُلْهِمَ الدُّعَاءَ فَقَدْ أُرِيدَ بِهِ الْإِجَابَةُ", id: "Barangsiapa diilhamkan (digerakkan) untuk berdoa, maka telah dikehendaki baginya ijabah (pengabulan doa)."}
+                ]
+            },
+            10: { 
+                t: "Kitab Wirid", a: "كتاب ترتيب الأوراد", 
+                resume: ["Pertama, Waktu sebagai Modal. Kehilangan waktu lebih berbahaya dari kehilangan uang karena tidak bisa diganti.", "Kedua, Struktur Wirid Siang. Menetapkan menu ibadah spesifik untuk setiap bagian siang agar hati tidak bosan.", "Ketiga, Qiyamul Lail. Puncak kedekatan dengan Allah saat manusia lain tertidur.", "Keempat, Konsistensi. Amal sedikit yang rutin lebih disukai Allah daripada amal banyak yang terputus.", "Kelima, Variasi Ibadah. Mengatasi kebosanan dengan variasi antara membaca Quran, dzikir, tafakur, dan doa."], 
+                matan: [
+                    {ar: "أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ", id: "Amal yang paling dicintai Allah adalah yang paling rutin meskipun sedikit."},
+                    {ar: "الْوَقْتُ كَالسَّيْفِ إِنْ لَمْ تَقْطَعْهُ قَطَعَكَ", id: "Waktu bagai pedang, jika engkau tidak memotongnya (memanfaatkannya), maka ia akan memotongmu."},
+                    {ar: "رَكْعَتَانِ فِي جَوْفِ اللَّيْلِ خَيْرٌ مِنَ الدُّنْيَا وَمَا فِيهَا", id: "Dua rakaat (shalat) di tengah malam lebih baik dari dunia dan seisinya."},
+                    {ar: "مَنْ لَا وِرْدَ لَهُ فَلَا وَارِدَ لَهُ", id: "Siapa yang tidak memiliki wirid (rutinitas ibadah), maka ia tidak akan mendapatkan warid (ilham spiritual/cahaya batin)."},
+                    {ar: "نَوْمُ الْعَالِمِ خَيْرٌ مِنْ عِبَادَةِ الْجَاهِلِ", id: "Tidur ulama (yang karena niat taat) lebih baik dari ibadah orang bodoh (yang tanpa ilmu/ikhlas)."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Isra: 78", ar: "أَقِمِ الصَّلَاةَ لِدُلُوكِ الشَّمْسِ إِلَى غَسَقِ اللَّيْلِ وَقُرْآنِ الْفَجْرِ", id: "Dirikanlah shalat dari sesudah matahari tergelincir sampai gelap malam dan (dirikanlah pula) shalat Subuh."},
+                    {src: "QS. Al-Furqan: 64", ar: "وَالَّذِينَ يَبِيتُونَ لِرَبِّهِمْ سُجَدًا وَقِيَامًا", id: "Dan orang-orang yang menghabiskan malam untuk beribadah kepada Tuhan mereka dengan bersujud dan berdiri."},
+                    {src: "Hadits (Bukhari)", ar: "نِعْمَ الرَّجُلُ عَبْدُ اللَّهِ لَوْ كَانَ يُصَلِّي مِنَ اللَّيْلِ", id: "Sebaik-baik lelaki adalah Abdullah (Ibn Umar), seandainya ia shalat malam (lebih banyak)."},
+                    {src: "Hadits (Hakim)", ar: "اِغْتَنِمْ خَمْسًا قَبْلَ خَمْسٍ: شَبَابَكَ قَبْلَ هَرَمِكَ...", id: "Manfaatkanlah lima perkara sebelum datang lima perkara: Mudamu sebelum tuamu, sehatmu sebelum sakitmu, ..."},
+                    {src: "Atsar", ar: "اللَّيْلُ وَالنَّهَارُ يَعْمَلَانِ فِيكَ فَاعْمَلْ فِيهِمَا", id: "Siang dan malam bekerja menggerogotimu (umurmu), maka beramallah di dalamnya."}
+                ]
+            },
+            
+            // --- RUBU 2: ADAT (11-20) ---
+            11: { 
+                t: "Kitab Makan", a: "كتاب آداب الأكل", 
+                resume: ["Pertama, Niat Makan. Makan harus diniatkan untuk mendapatkan kekuatan (taqawwi) beribadah, bukan sekadar memuaskan nafsu.", "Kedua, Hukum Halal. Makanan harus halal secara dzat dan cara perolehannya. Makanan haram menggelapkan hati.", "Ketiga, Kesederhanaan. Anjuran untuk tidak makan sampai kenyang penuh. Perut penuh mematikan hati dan memberatkan ibadah.", "Keempat, Adab Sosial. Makan bersama lebih berkah. Termasuk adab adalah mendahulukan orang tua dan tidak mencela makanan.", "Kelima, Pasca Makan. Mensyukuri nikmat dan menggunakan energi yang dihasilkan untuk ketaatan."], 
+                matan: [
+                    {ar: "لَا يَأْكُلُ حَتَّى يَجُوْعَ وَإِذَا أَكَلَ فَلَا يَشْبَعُ", id: "Janganlah makan sampai lapar (seperti nafsu) dan jika makan jangan sampai kenyang."},
+                    {ar: "تَصْغِيْرُ اللُّقْمَةِ وَتَجْوِيدُ الْمَضْغِ", id: "Kecilkan suapan dan perbaguslah mengunyah."},
+                    {ar: "الشِّبَعُ يُقَسِّي القَلْبَ وَيُضْعِفُ الْفِكْرَ", id: "Kekenyangan mengeraskan hati dan melemahkan pikiran."},
+                    {ar: "بَارَكَ اللَّهُ فِي طَعَامٍ كَثُرَتْ عَلَيْهِ الْأَيْدِي", id: "Allah berkahi makanan yang banyak tangan (orang) di atasnya (makan berjamaah)."},
+                    {ar: "المَقْصَدُ مِنَ الْأَكْلِ التَّقَوِّي عَلَى الطَّاعَةِ", id: "Tujuan utama dari makan adalah untuk mendapatkan kekuatan untuk taat (beribadah)."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-A'raf: 31", ar: "كُلُوا وَاشْرَبُوا وَلَا تُسْرِفُوا ۚ إِنَّهُ لَا يُحِبُّ الْمُسْرِفِينَ", id: "Makan dan minumlah, dan janganlah berlebih-lebihan. Sesungguhnya Allah tidak menyukai orang-orang yang berlebih-lebihan."},
+                    {src: "QS. 'Abasa: 24", ar: "فَلْيَنْظُرِ الْإِنْسَانُ إِلَى طَعَامِهِ", id: "Maka hendaklah manusia itu memperhatikan makanannya."},
+                    {src: "HR. Tirmidzi", ar: "مَا مَلَأَ آدَمِيٌّ وِعَاءً شَرًّا مِنْ بَطْنٍ", id: "Tidaklah anak Adam memenuhi wadah yang lebih buruk daripada perut."},
+                    {src: "Atsar Umar bin Khattab", ar: "إِيَّاكُمْ وَالْبِطْنَةَ فَإِنَّهَا مُفْسَدَةٌ لِلْجَسَدِ وَمُوَرِّثَةٌ لِلسَّقَمِ", id: "Jauhi kekenyangan, karena ia merusak tubuh dan mewariskan penyakit."},
+                    {src: "Atsar", ar: "مَنْ مَلَكَ بَطْنَهُ فَقَدْ مَلَكَ صَالِحَ الْأَعْمَالِ", id: "Siapa yang menguasai perutnya, ia telah menguasai amal-amal yang saleh."}
+                ]
+            },
+            12: { 
+                t: "Kitab Nikah", a: "كتاب آداب النكاح", 
+                resume: ["Pertama, Tujuan Pernikahan. Menjaga kehormatan, menghasilkan keturunan yang menyembah Allah, dan menenangkan jiwa.", "Kedua, Kriteria Pasangan. Mengutamakan agama di atas kecantikan, kekayaan, atau nasab. Wanita salehah adalah harta terbaik.", "Ketiga, Hak dan Kewajiban. Suami wajib nafkah dan bimbing agama; istri wajib taat. Kepemimpinan suami berbasis kasih sayang.", "Keempat, Sabar atas Akhlak. Pernikahan adalah sekolah kesabaran. Bersabar atas kekurangan pasangan adalah ladang pahala.", "Kelima, Bahaya Menikah. Bagi yang tidak mampu atau takut tidak adil, menikah bisa menjadi sumber dosa dan kelalaian."], 
+                matan: [
+                    {ar: "النِّكَاحُ رِقٌّ فَلْيَنْظُرْ أَحَدُكُمْ عِنْدَ مَنْ يُرِقُّ كَرِيمَتَهُ", id: "Nikah itu ikatan (perbudakan), maka perhatikanlah siapa yang ia jadikan tuan bagi putrinya yang mulia."},
+                    {ar: "عَلَيْكَ بِذَاتِ الدِّيْنِ تَرِبَتْ يَدَاكَ", id: "Pilihlah yang beragama, niscaya engkau akan beruntung."},
+                    {ar: "حُسْنُ الخُلُقِ فِي النِّسَاءِ مِنْ قَوَاعِدِ السَّعَادَةِ", id: "Akhlak yang baik pada wanita adalah salah satu pondasi kebahagiaan."},
+                    {ar: "آفَاتُ النِّكَاحِ الْعَظِيمَةُ الِاشْتِغَالُ بِالْأَوْلَادِ عَنِ اللَّهِ", id: "Bencana pernikahan yang besar adalah sibuk dengan anak-anak (keturunan) sehingga lalai dari Allah."},
+                    {ar: "كَثْرَةُ العِيَالِ وَالْفَقْرُ لَا يُنْقِصَانِ مِنْ الْكَرَامَةِ شَيْئًا", id: "Banyak anak dan kefakiran tidak mengurangi kemuliaan sedikit pun."}
+                ], 
+                dalil: [
+                    {src: "QS. An-Nur: 32", ar: "وَأَنْكِحُوا الْأَيَامَىٰ مِنْكُمْ وَالصَّالِحِينَ مِنْ عِبَادِكُمْ وَإِمَائِكُمْ", id: "Dan nikahkanlah orang-orang yang sendirian di antara kamu, dan orang-orang yang layak (menikah) dari hamba-hamba sahayamu yang laki-laki dan perempuan."},
+                    {src: "HR. Bukhari", ar: "النِّكَاحُ مِنْ سُنَّتِي فَمَنْ رَغِبَ عَنْ سُنَّتِي فَلَيْسَ مِنِّي", id: "Nikah adalah sunnahku, siapa yang membenci sunnahku maka ia bukan dari golonganku."},
+                    {src: "HR. Bukhari", ar: "كُلُّكُمْ رَاعٍ وَكُلُّكُمْ مَسْئُولٌ عَنْ رَعِيَّتِهِ", id: "Kalian semua adalah pemimpin dan setiap pemimpin bertanggung jawab atas yang dipimpinnya."},
+                    {src: "Atsar Ibn Mas'ud", ar: "لَوْ لَمْ يَبْقَ مِنْ أَجَلِي إِلَّا عَشْرُ لَيَالٍ لَأَحْبَبْتُ أَنْ أَتَزَوَّجَ", id: "Andai tidak tersisa dari umurku kecuali sepuluh malam, aku akan tetap suka untuk menikah."},
+                    {src: "Atsar", ar: "طَلَبُ الْوَلَدِ قُرْبَةٌ إِذَا كَانَ الْقَصْدُ إِيجَادَ مُوَحِّدٍ لِلَّهِ", id: "Mencari anak itu ibadah jika tujuannya adalah melahirkan seorang hamba yang mentauhidkan Allah."}
+                ]
+            },
+            13: { 
+                t: "Kitab Usaha", a: "كتاب آداب الكسب", 
+                resume: ["Pertama, Kerja sebagai Ibadah. Mencari nafkah halal untuk keluarga adalah jihad, setara dengan berjuang di jalan Allah.", "Kedua, Etika Bisnis. Larangan keras terhadap penipuan, sumpah palsu, menimbun barang, dan mengurangi timbangan.", "Ketiga, Riba dan Syubhat. Menghindari riba total dan transaksi meragukan. Harta haram menghancurkan keberkahan.", "Keempat, Niat Melayani. Pedagang harus berniat memenuhi kebutuhan umat Muslim (fardhu kifayah), bukan sekadar menumpuk kekayaan.", "Kelima, Dzikir di Pasar. Pasar tempat lalai. Berdzikir di pasar pahalanya berlipat ganda karena ingat Allah saat orang lupa."], 
+                matan: [
+                    {ar: "طَلَبُ الحَلَالِ فَرِيْضَةٌ عَلَى كُلِّ مُسْلِمٍ", id: "Mencari yang halal adalah kewajiban bagi setiap muslim."},
+                    {ar: "لَا يَقْعُدْ فِي السُّوْقِ إِلَّا مَنْ تَفَقَّهَ فِي أَحْكَامِهِ", id: "Janganlah duduk (berdagang) di pasar kecuali orang yang memahami hukum-hukumnya (fikih muamalah)."},
+                    {ar: "التَّاجِرُ الصَّدُوْقُ الْأَمِينُ مَعَ النَّبِيِّينَ وَالصِّدِّيقِينَ", id: "Pedagang yang jujur dan terpercaya akan bersama para Nabi dan orang-orang shiddiq."},
+                    {ar: "إِنَّمَا البَيْعُ عَنْ تَرَاضٍ", id: "Jual beli hanyalah berdasarkan keridhaan saling suka (antara penjual dan pembeli)."},
+                    {ar: "غَبْنُ المُسْتَرْسِلِ رِبًا", id: "Menipu orang yang lugu (tidak tahu harga pasar) adalah riba."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Baqarah: 275", ar: "وَأَحَلَّ اللَّهُ الْبَيْعَ وَحَرَّمَ الرِّبَا", id: "Padahal Allah telah menghalalkan jual beli dan mengharamkan riba."},
+                    {src: "QS. Al-Jumu'ah: 10", ar: "فَانْتَشِرُوا فِي الْأَرْضِ وَابْتَغُوا مِنْ فَضْلِ اللَّهِ", id: "Maka bertebaranlah kamu di muka bumi dan carilah karunia Allah."},
+                    {src: "HR. Bukhari", ar: "خَيْرُ الكَسْبِ عَمَلُ الرَّجُلِ بِيَدِهِ", id: "Sebaik-baik mata pencaharian adalah hasil kerja tangan sendiri."},
+                    {src: "Atsar Umar bin Khattab", ar: "لَا يَقْعُدْ أَحَدُكُمْ عَنِ طَلَبِ الرِّزْقِ وَيَقُولُ اللَّهُمَّ ارْزُقْنِي", id: "Janganlah salah seorang dari kalian duduk diam tidak mencari rezeki lalu berkata, 'Ya Allah, berilah aku rezeki'."},
+                    {src: "Atsar Luqman Al-Hakim", ar: "اسْتَغْنِ بِالْكَسْبِ الْحَلَالِ عَنِ السُّؤَالِ", id: "Cukupkan dirimu dengan hasil kerja yang halal dari meminta-minta."}
+                ]
+            },
+            14: { 
+                t: "Kitab Halal Haram", a: "كتاب الحلال والحرام", 
+                resume: ["Pertama, Dampak Makanan. Apa yang dimakan menjadi darah daging dan mempengaruhi hati. Makanan haram mendorong maksiat.", "Kedua, Tingkatan Wara'. Dari wara' orang awam hingga wara' shiddiqin yang meninggalkan halal yang tidak perlu.", "Ketiga, Syubhat. Area abu-abu yang harus dihindari untuk menyelamatkan agama dan kehormatan.", "Keempat, Investigasi Sumber. Anjuran meneliti sumber harta, namun tidak sampai was-was berlebihan.", "Kelima, Taubat dari Harta Haram. Membersihkan harta haram dengan mengembalikannya atau menyedekahkannya, bukan memakannya."], 
+                matan: [
+                    {ar: "طَلَبُ الحَلَالِ جِهَادٌ", id: "Mencari yang halal adalah jihad (perjuangan yang berat)."},
+                    {ar: "دَعْ مَا يَرِيْبُكَ إِلَى مَا لَا يَرِيْبُكَ", id: "Tinggalkanlah apa yang meragukanmu kepada apa yang tidak meragukanmu."},
+                    {ar: "لَا يَدْخُلُ الجَنَّةَ لَحْمٌ نَبَتَ مِنْ سُحْتٍ", id: "Daging yang tumbuh dari harta haram tidak akan masuk surga."},
+                    {ar: "الوَرَعُ مِلَاكُ الدِّيْنِ وَصَلَاحُهُ", id: "Wara' (kehati-hatian) adalah tiang agama dan perbaikannya."},
+                    {ar: "مَنْ لَمْ يَسْتَحْيِ مِنْ الْحَرَامِ لَمْ يُبَالِ بِطَلَبِ الْحَلَالِ", id: "Siapa tak malu berbuat haram, ia tidak peduli mencari halal dengan mudah."}
+                ], 
+                dalil: [
+                    {src: "HR. Bukhari", ar: "الحَلَال بَيِّنٌ وَالحَرَامُ بَيِّنٌ وَبَيْنَهُمَا مُشْتَبِهَاتٌ", id: "Halal itu jelas, haram itu jelas, dan di antara keduanya terdapat perkara yang syubhat (samar)."},
+                    {src: "QS. Al-Mu'minun: 51", ar: "يَا أَيُّهَا الرُّسُلُ كُلُوا مِنَ الطَّيِّبَاتِ وَاعْمَلُوا صَالِحًا", id: "Hai rasul-rasul, makanlah dari makanan yang baik-baik, dan kerjakanlah amal yang saleh."},
+                    {src: "Hadits (Muslim)", ar: "إِنَّ اللَّهَ طَيِّبٌ لَا يَقْبَلُ إِلَّا طَيِّبًا", id: "Sesungguhnya Allah itu baik, tidak menerima kecuali yang baik."},
+                    {src: "Atsar Abu Bakar", ar: "فَإِنِّي خِفْتُ أَنْ يَكُونَ شُبْهَةً فَأَخْرَجْتُهُ", id: "(Saat memuntahkan makanan syubhat), Aku khawatir itu syubhat, maka aku keluarkan."},
+                    {src: "Atsar", ar: "رُبَّ أَكْلَةٍ مَنَعَتْ صَلَاةَ اللَّيْلِ", id: "Betapa banyak sesuap (makanan haram/berlebihan) yang menghalangi shalat malam."}
+                ]
+            },
+            15: { 
+                t: "Kitab Sahabat", a: "كتاب آداب الصحبة", 
+                resume: ["Pertama, Ukhuwah Fillah. Persaudaraan harus didasari cinta karena Allah, bukan kepentingan duniawi.", "Kedua, Memilih Teman. Teman mempengaruhi agama. Pilih yang berakal, berakhlak baik, dan saleh.", "Ketiga, Hak Sahabat. Membantu dengan harta, diri, lisan (menutup aib), dan hati (mencintai).", "Keempat, Memaafkan Kesalahan. Menerima kekurangan teman dan memaafkan kekeliruannya kunci langgeng.", "Kelima, Hak Tetangga. Memperluas lingkaran adab kepada tetangga dan keluarga (silaturahmi)."], 
+                matan: [
+                    {ar: "المَرْءُ عَلَى دِيْنِ خَلِيْلِهِ فَلْيَنْظُرْ أَحَدُكُمْ مَنْ يُخَالِلُ", id: "Agama seseorang tergantung pada agama teman dekatnya, maka hendaklah salah seorang di antara kalian memperhatikan siapa yang ia jadikan teman dekat."},
+                    {ar: "لَا تُصَاحِبْ إِلَّا مُؤْمِنًا وَلَا يَأْكُلْ طَعَامَكَ إِلَّا تَقِيٌّ", id: "Jangan berteman kecuali dengan orang mukmin dan jangan sampai makananmu dimakan kecuali oleh orang yang bertakwa."},
+                    {ar: "صُحْبَةُ الأَحْمَقِ بَلَاءٌ وَشَقَاءٌ", id: "Berteman dengan orang bodoh (akhlaknya buruk) adalah bencana dan kesengsaraan."},
+                    {ar: "أَقِلَّ الْعِتَابَ تَدُمْ الْمَوَدَّةُ", id: "Kurangi celaan (tegur sapa yang keras) niscaya kasih sayang akan langgeng."},
+                    {ar: "الْمُؤْمِنُ يَأْلَفُ وَيُؤْلَفُ وَلَا خَيْرَ فِي مَنْ لَا يَأْلَفُ وَلَا يُؤْلَفُ", id: "Mukmin itu akrab dan diakrabi, tidak ada kebaikan bagi orang yang tidak akrab dan tidak diakrabi."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Hujurat: 10", ar: "إِنَّمَا الْمُؤْمِنُونَ إِخْوَةٌ فَأَصْلِحُوا بَيْنَ أَخَوَيْكُمْ", id: "Sesungguhnya orang-orang mukmin itu bersaudara. Karena itu, damaikanlah antara kedua saudaramu itu."},
+                    {src: "QS. Az-Zukhruf: 67", ar: "الْأَخِلَّاءُ يَوْمَئِذٍ بَعْضُهُمْ لِبَعْضٍ عَدُوٌّ إِلَّا الْمُتَّقِينَ", id: "Teman-teman akrab pada hari itu sebagiannya menjadi musuh bagi sebagian yang lain kecuali orang-orang yang bertakwa."},
+                    {src: "HR. Bukhari", ar: "مَثَلُ الْجَلِيسِ الصَّالِحِ وَالسَّوْءِ كَحَامِلِ الْمِسْكِ وَنَافِخِ الْكِيرِ", id: "Perumpamaan teman duduk yang saleh dan teman yang buruk seperti penjual minyak wangi dan pandai besi."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "أَنْتَ مَعَ مَنْ أَحْبَبْتَ", id: "Engkau akan bersama orang yang engkau cintai."},
+                    {src: "Atsar Ali bin Abi Thalib", ar: "اِخْوَانُ الصِّدْقِ عُدَّةٌ لِلشَّدَائِدِ وَحِصْنٌ لِلْمَصَائِبِ", id: "Teman-teman yang sejati adalah persiapan menghadapi kesulitan dan benteng dari musibah."}
+                ]
+            },
+            16: { 
+                t: "Kitab Adab Uzlah", a: "كتاب آداب العزلة", 
+                resume: ["Pertama, Manfaat Uzlah. Menjaga agama dari fitnah, terhindar dari ghibah/riya', dan fokus ibadah. Cocok bagi orang yang lemah iman di lingkungan rusak.", "Kedua, Manfaat Bergaul. Belajar/mengajar, mendapat pahala jamaah, membantu orang lain, dan melatih kesabaran. Cocok bagi ulama atau orang kuat iman.", "Ketiga, Kontekstualisasi. Pilihan tergantung kondisi zaman dan pribadi. Di zaman penuh kerusakan, uzlah seringkali lebih selamat.", "Keempat, Bahaya Uzlah. Bisa menimbulkan was-was, kehilangan pahala sosial, dan rasa ujub (merasa suci sendiri).", "Kelima, Uzlah Hati. Idealnya adalah Khalwat fi Jalwat (sepi dalam ramai); badan bersama manusia, hati bersama Allah."], 
+                matan: [
+                    {ar: "الْعُزْلَةُ رَاحَةٌ مِنْ خُلَطَاءِ السُّوءِ", id: "Uzlah adalah istirahat dari teman-teman yang buruk (penyelamat agama)."}, 
+                    {ar: "فِرَّ مِنَ النَّاسِ فِرَارَكَ مِنَ الْأَسَدِ", id: "Larilah dari manusia (yang membawa keburukan) sebagaimana engkau lari dari singa."}, 
+                    {ar: "الْوَحْدَةُ خَيْرٌ مِنْ جَلِيسِ السُّوءِ", id: "Sendirian itu lebih baik daripada teman duduk yang buruk."}, 
+                    {ar: "يَأْتِي عَلَى النَّاسِ زَمَانٌ تَكُونُ الْعَافِيَةُ فِيهِ فِي الْعُزْلَةِ", id: "Akan datang suatu zaman di mana keselamatan (agama) ada dalam keterasingan (uzlah)."}, 
+                    {ar: "خَالِطِ النَّاسَ بِجَسَدِكَ وَزَايِلْهُمْ بِقَلْبِكَ", id: "Bergaullah dengan manusia dengan jasadmu, namun pisahilah mereka dengan hatimu (hati tetap ingat Allah)."}
+                ], 
+                dalil: [
+                    {src: "Al-Quran (Al-Kahfi: 16)", ar: "وَإِذِ اعْتَزَلْتُمُوهُمْ وَمَا يَعْبُدُونَ إِلَّا اللَّهَ فَأْوُوا إِلَى الْكَهْفِ", id: "Dan apabila kamu meninggalkan mereka dan apa yang mereka sembah selain Allah, maka carilah tempat berlindung ke gua itu (Ashabul Kahfi)."}, 
+                    {src: "Hadits (Bukhari)", ar: "يُوشِكُ أَنْ يَكُونَ خَيْرَ مَالِ الْمُسْلِمِ غَنَمٌ يَتْبَعُ بِهَا شَعَفَ الْجِبَالِ يَفِرُّ بِدِينِهِ مِنَ الْفِتَنِ", id: "Hampir-hampir harta terbaik seorang muslim adalah kambing yang ia gembalakan di puncak bukit (uzlah) untuk lari menyelamatkan agamanya dari fitnah."}, 
+                    {src: "Hadits (Tirmidzi)", ar: "الْمُؤْمِنُ الَّذِي يُخَالِطُ النَّاسَ وَيَصْبِرُ عَلَى أَذَاهُمْ أَعْظَمُ أَجْرًا", id: "Mukmin yang bergaul dengan manusia dan sabar atas gangguan mereka lebih besar pahalanya (daripada yang uzlah)."}, 
+                    {src: "Hadits (Muslim)", ar: "بَدَأَ الْإِسْلَامُ غَرِيبًا وَسَيَعُودُ غَرِيبًا فَطُوبَى لِلْغُرَبَاءِ", id: "Islam bermula dalam keadaan asing dan akan kembali asing, maka beruntunglah orang-orang yang asing (ghuraba)."}, 
+                    {src: "Atsar Umar bin Khattab", ar: "خُذُوا حِظَّكُمْ مِنَ الْعُزْلَةِ وَلَا تَجْعَلُوا صُحْبَةَ النَّاسِ دَائِماً", id: "Ambillah bagian keberuntungan kalian dari uzlah (menyendiri), dan jangan jadikan pergaulan dengan manusia itu selamanya (tetap harus ada waktu untuk menyendiri)."}
+                ]
+            },
+            17: { 
+                t: "Kitab Adab Safar", a: "كتاب آداب السفر", 
+                resume: ["Pertama, Niat Safar. Harus untuk tujuan mubah atau ibadah (haji, ilmu, silaturahmi). Safar maksiat adalah haram dan tidak boleh mengambil rukhshah (keringanan).", "Kedua, Safar Batin. Perpindahan fisik harus mengingatkan pada perpindahan hakiki dari dunia ke akhirat. Bekal safar mengingatkan bekal taqwa.", "Ketiga, Safar sebagai Ujian. Safar disebut 'safar' karena ia menyingkap (yusfiru) akhlak asli seseorang. Teman sejati baru terlihat saat safar bersama.", "Keempat, Adab dalam Perjalanan. Memilih pemimpin (amir) perjalanan, berbagi bekal, membantu teman, dan memperbanyak doa karena doa musafir mustajab.", "Kelima, Kembali. Segera pulang jika urusan selesai karena keluarga menunggu, dan disunnahkan shalat dua rakaat di masjid sebelum masuk rumah."], 
+                matan: [
+                    {ar: "السَّفَرُ قِطْعَةٌ مِنَ الْعَذَابِ", id: "Safar (bepergian) adalah sepotong dari azab (kesulitan, yang memutus kenyamanan)."}, 
+                    {ar: "السَّفَرُ يُسْفِرُ عَنْ أَخْلَاقِ الرِّجَالِ وَيُظْهِرُ بَوَاطِنَهُمْ", id: "Safar itu menyingkap (menampakkan) akhlak asli seseorang dan menunjukkan batin mereka."}, 
+                    {ar: "سَافِرُوا تَصِحُّوا وَتَغْنَمُوا", id: "Bepergianlah kalian, niscaya kalian akan sehat dan mendapatkan ghaniimah (rezeki, faedah ilmu)."}, 
+                    {ar: "خَيْرُ الرُّفَقَاءِ أَرْبَعَةٌ وَإِنْ زَادُوا فَالْأَفْضَلُ الْتِزَامُ السُّنَّةِ", id: "Sebaik-baik rombongan perjalanan adalah empat orang, dan jika bertambah, yang utama adalah tetap mengikuti sunnah (adab)."}, 
+                    {ar: "إِذَا خَرَجَ ثَلَاثَةٌ فَلْيُؤَمِّرُوا أَحَدَهُمْ", id: "Jika keluar tiga orang (untuk safar), maka hendaklah mereka mengangkat salah satu sebagai pemimpin."}
+                ], 
+                dalil: [
+                    {src: "Al-Quran (Al-Mulk: 15)", ar: "فَامْشُوا فِي مَنَاكِبِهَا وَكُلُوا مِن رِّزْقِهِ وَإِلَيْهِ النُّشُورُ", id: "Dialah yang menjadikan bumi itu mudah bagi kamu, maka berjalanlah di segala penjurunya dan makanlah sebahagian dari rezeki-Nya. Dan hanya kepada-Nya lah kamu (kembali setelah) dibangkitkan."}, 
+                    {src: "Hadits (Bukhari)", ar: "السَّفَرُ قِطْعَةٌ مِنَ الْعَذَابِ يَمْنَعُ أَحَدَكُمْ نَوْمَهُ وَطَعَامَهُ فَإِذَا قَضَى نَهْمَتَهُ فَلْيُعَجِّلْ إِلَى أَهْلِهِ", id: "Safar adalah potongan azab, ia menghalangi salah seorang kalian dari tidur dan makannya. Jika ia telah menyelesaikan urusannya, hendaklah ia segera kembali kepada keluarganya."}, 
+                    {src: "Hadits (Abu Dawud)", ar: "ثَلَاثُ دَعَوَاتٍ مُسْتَجَابَاتٍ لَا شَكَّ فِيهِنَّ: دَعْوَةُ الْمُسَافِرِ وَدَعْوَةُ الْمَظْلُومِ وَدَعْوَةُ الْوَالِدِ عَلَى وَلَدِهِ", id: "Tiga doa yang mustajab tak diragukan lagi: doa orang yang bepergian, doa orang yang terzalimi, dan doa orang tua atas anaknya."}, 
+                    {src: "Hadits (Abu Dawud)", ar: "الرَّاكِبُ شَيْطَانٌ وَالرَّاكِبَانِ شَيْطَانَانِ وَالثَّلَاثَةُ رَكْبٌ", id: "Satu pengendara adalah setan, dua pengendara adalah dua setan, dan tiga adalah rombongan (jamaah)."}, 
+                    {src: "Hadits (Bukhari)", ar: "إِذَا قَدِمَ أَحَدُكُمْ مِنْ سَفَرٍ فَلْيَبْدَأْ بِالْمَسْجِدِ فَلْيَرْكَعْ رَكْعَتَيْنِ", id: "Jika salah seorang kalian tiba dari safar, hendaklah ia memulai dengan (masuk) masjid lalu shalat dua rakaat."}
+                ]
+            },
+            18: { 
+                t: "Kitab Sama' & Wajd", a: "كتاب السماع والوجد", 
+                resume: ["Pertama, Netralitas Suara. Suara yang indah (saut hasan) pada dasarnya tidak haram. Yang menentukan hukumnya adalah konteks, isi syair, dan dampaknya pada hati.", "Kedua, Batu Uji Hati. Musik/syair menggerakkan apa yang dominan di hati. Jika hati penuh nafsu, musik haram karena menambah kelalaian. Jika hati penuh cinta Allah, musik sunnah karena menambah kerinduan (syauq).", "Ketiga, Tingkatan Wajd. Wajd adalah ekstase spiritual atau guncangan hati saat mendengar kebenaran, yang bisa berupa tangisan, pingsan, atau gerakan tak sadar karena saking kuatnya pengaruh rasa.", "Keempat, Larangan Alat Tertentu. Menghindari alat musik yang diasosiasikan khusus dengan peminum khamr atau ahli maksiat (sadd al-dzari'ah), agar tidak menyerupai mereka.", "Kelima, Adab Mendengar. Menjaga ketenangan lahiriah, menundukkan kepala, merenungi makna, dan tidak berpura-pura ekstase (tawajud) secara munafik untuk pamer."], 
+                matan: [
+                    {ar: "السَّمَاعُ مِحَكُّ الْقَلْبِ", id: "Mendengar (musik/syair) adalah batu uji bagi hati (menampakkan isinya)."}, 
+                    {ar: "مَنْ لَمْ يُحَرِّكْهُ الرَّبِيعُ وَأَزْهَارُهُ وَالْأَصْوَاتُ الطَّيِّبَةُ فَهُوَ فَاسِدُ الْمِزَاجِ", id: "Siapa yang tidak tergerak oleh musim semi, bunganya, dan suara yang indah, maka ia rusak perasaannya (sakit jiwa)."}, 
+                    {ar: "الْوَجْدُ نَارٌ تَشْتَعِلُ فِي الْقَلْبِ إِذَا ذُكِرَ الْمَحْبُوبُ", id: "Wajd adalah api yang menyala di dalam hati ketika Sang Kekasih (Allah) diingat."}, 
+                    {ar: "لَا يَجُوزُ السَّمَاعُ لِمَنْ غَلَبَتْ عَلَيْهِ شَهْوَةُ النَّفْسِ أَوْ التَزَمَ آلَاتِ الْمَعَازِفِ", id: "Tidak boleh mendengarkan nyanyian bagi orang yang masih dikuasai oleh syahwat nafsunya atau terikat pada alat-alat musik (tertentu)."}, 
+                    {ar: "الْغِنَاءُ رُقْيَةُ الزِّنَا", id: "Nyanyian (yang erotis/melalaikan) adalah mantra pengantar zina."}
+                ], 
+                dalil: [
+                    {src: "Al-Quran (Luqman: 6)", ar: "وَمِنَ النَّاسِ مَن يَشْتَرِي لَهْوَ الْحَدِيثِ لِيُضِلَّ عَن سَبِيلِ اللَّهِ بِغَيْرِ عِلْمٍ", id: "Dan di antara manusia ada yang membeli perkataan yang sia-sia (lahwal hadits) untuk menyesatkan dari jalan Allah tanpa ilmu (tafsir Ibnu Mas'ud: nyanyian)."}, 
+                    {src: "Hadits (Bukhari)", ar: "إِنَّ مِنَ الشِّعْرِ لَحِكْمَةً", id: "Sesungguhnya di antara syair itu benar-benar terdapat hikmah."}, 
+                    {src: "Hadits (Bukhari)", ar: "لَيَكُونَنَّ مِنْ أُمَّتِي أَقْوَامٌ يَسْتَحِلُّونَ الْحِرَ وَالْحَرِيرَ وَالْخَمْرَ وَالْمَعَازِفَ", id: "Akan ada dari umatku kaum yang menghalalkan zina, sutra, khamr, dan alat musik (ma'azif)."}, 
+                    {src: "Hadits (Bukhari)", ar: "دَعْهُمَا يَا أَبَا بَكْرٍ فَإِنَّهَا أَيَّامُ عِيدٍ", id: "Biarkan mereka berdua (penyanyi wanita kecil), wahai Abu Bakar, karena ini hari raya (dalil kebolehan di waktu tertentu)."}, 
+                    {src: "Atsar", ar: "الْكَلَامُ حَسَنُهُ حَسَنٌ وَقَبِيحُهُ قَبِيحٌ", id: "Syair itu adalah perkataan; yang baiknya adalah baik, dan yang buruknya adalah buruk."}
+                ]
+            },
+            19: { 
+                t: "Kitab Amar Ma'ruf", a: "كتاب الأمر بالمعروف", 
+                resume: ["Pertama, Fardhu Kifayah. Amar Ma'ruf Nahi Munkar adalah kewajiban kolektif. Jika sudah ada yang melaksanakannya, gugur dosa yang lain. Jika semua diam, semua berdosa.", "Kedua, Rukun Pelaksanaan. Ada empat rukun: Muhtasib (pelaku), Muhtasab 'Alaih (objek/orang yang ditegur), Muhtasab Fih (masalah/kemungkaran), dan Ihtisab (aksi peneguran).", "Ketiga, Tingkatan Aksi. (1) Memberitahu, (2) Menasihati halus, (3) Kata-kata keras, (4) Mengubah dengan tangan (merusak alat maksiat), (5) Mengancam/memukul (wewenang penguasa/aparat).", "Keempat, Syarat Pelaku. Islam, baligh, berakal, dan mampu (istitha'ah). Adil (tidak fasik) bukan syarat mutlak, karena orang fasik pun wajib melarang orang lain berbuat maksiat (kewajiban ganda).", "Kelima, Adab Penguasa. Bagaimana menasihati pemimpin zalim: dengan kata-kata lembut, penuh risiko syahid, dan tidak memprovokasi pemberontakan yang menimbulkan mudharat lebih besar."], 
+                matan: [
+                    {ar: "السَّاكِتُ عَنِ الْحَقِّ شَيْطَانٌ أَخْرَسُ", id: "Orang yang diam dari menyuarakan kebenaran adalah setan yang bisu."}, 
+                    {ar: "لَتَأْمُرُنَّ بِالْمَعْرُوفِ وَلَتَنْهَوُنَّ عَنِ الْمُنْكَرِ أَوْ لَيُسَلِّطَنَّ اللَّهُ عَلَيْكُمْ شِرَارَكُمْ", id: "Hendaklah kalian amar ma'ruf nahi munkar, atau Allah akan menguasakan orang-orang jahat memimpin kalian."}, 
+                    {ar: "أَفْضَلُ الْجِهَادِ كَلِمَةُ حَقٍّ عِنْدَ سُلْطَانٍ جَائِرٍ", id: "Jihad yang paling utama adalah mengatakan kebenaran di hadapan penguasa yang zalim."}, 
+                    {ar: "الدِّينَ النَّصِيحَةُ", id: "Agama itu adalah nasihat (ketulusan/menginginkan kebaikan)."}, 
+                    {ar: "مَنْ رَأَى مِنْكُمْ مُنْكَرًا فَلْيُغَيِّرْهُ", id: "Barangsiapa melihat kemungkaran, maka hendaklah ia mengubahnya."}
+                ], 
+                dalil: [
+                    {src: "Al-Quran (Ali Imran: 104)", ar: "وَلْتَكُن مِّنكُمْ أُمَّةٌ يَدْعُونَ إِلَى الْخَيْرِ وَيَأْمُرُونَ بِالْمَعْرُوفِ وَيَنْهَوْنَ عَنِ الْمُنكَرِ", id: "Dan hendaklah ada di antara kamu segolongan umat yang menyeru kepada kebajikan, menyuruh kepada yang ma'ruf dan mencegah dari yang mungkar."}, 
+                    {src: "Hadits (Muslim)", ar: "مَنْ رَأَى مِنْكُمْ مُنْكَرًا فَلْيُغَيِّرْهُ بِيَدِهِ فَإِنْ لَمْ يَسْتَطِعْ فَبِلِسَانِهِ فَإِنْ لَمْ يَسْتَطِعْ فَبِقَلْبِهِ وَذَلِكَ أَضْعَفُ الْإِيمَانِ", id: "Siapa melihat mungkar, ubah dengan tangannya; jika tak mampu lisan; jika tak mampu hati (itulah selemah-lemah iman)."}, 
+                    {src: "Al-Quran (Luqman: 17)", ar: "وَأْمُرْ بِالْمَعْرُوفِ وَانْهَ عَنِ الْمُنكَرِ وَاصْبِرْ عَلَىٰ مَا أَصَابَكَ إِنَّ ذَٰلِكَ مِنْ عَزْمِ الْأُمُورِ", id: "Dan suruhlah (manusia) mengerjakan yang baik dan cegahlah dari yang mungkar dan bersabarlah terhadap apa yang menimpamu. Sesungguhnya yang demikian itu termasuk perkara yang diwajibkan."}, 
+                    {src: "Hadits (Tirmidzi)", ar: "وَالَّذِي نَفْسِي بِيَدِهِ لَتَأْمُرُنَّ بِالْمَعْرُوفِ وَلَتَنْهَوُنَّ عَنِ الْمُنْكَرِ أَوْ لَيُوشِكَنَّ اللَّهُ أَنْ يَبْعَثَ عَلَيْكُمْ عِقَابًا مِنْهُ فَتَدْعُونَهُ فَلَا يُسْتَجَابُ لَكُمْ", id: "Demi Dzat yang jiwaku di tangan-Nya, sungguh kalian harus amar ma'ruf nahi munkar, atau Allah akan mengirimkan siksaan dari-Nya kepada kalian, lalu kalian berdoa, namun doa kalian tidak dikabulkan."}, 
+                    {src: "Hadits (Bukhari)", ar: "مَثَلُ الْقَائِمِ عَلَى حُدُودِ اللَّهِ وَالْوَاقِعِ فِيهَا كَمَثَلِ قَوْمٍ اسْتَهَمُوا عَلَى سَفِينَةٍ", id: "Perumpamaan penegak hukum Allah dan pelanggarnya seperti kaum di kapal, jika dibiarkan melubangi, semua tenggelam (jika tidak amar ma'ruf)."}
+                ]
+            },
+            20: { 
+                t: "Kitab Akhlak Nubuwwah", a: "كتاب أخلاق النبوة", 
+                resume: ["Pertama, Komprehensif. Merangkum akhlak Nabi dalam makan, tidur, bergaul, dan beribadah. Beliau adalah 'Al-Quran Berjalan' yang menerjemahkan wahyu dalam perilaku nyata.", "Kedua, Kesederhanaan. Kehidupan Nabi yang jauh dari kemewahan, tidur di tikar kasar hingga berbekas, dan sering lapar, menunjukkan orientasi akhirat yang total.", "Ketiga, Kelembutan dan Ketegasan. Nabi sangat lembut pada orang awam dan keluarga, tapi sangat tegas dan marah jika hukum-hukum Allah dilanggar.", "Keempat, Tawadhu'. Nabi menjahit baju sendiri, memerah susu kambing, memenuhi undangan budak, dan duduk bersama orang miskin tanpa membedakan status sosial.", "Kelima, Pemberani dan Dermawan. Nabi adalah orang paling berani di medan perang (pelindung sahabat) dan paling dermawan, tidak pernah mengatakan 'tidak' saat diminta."], 
+                matan: [
+                    {ar: "كَانَ خُلُقُهُ الْقُرْآنَ", id: "Akhlak beliau (Nabi SAW) adalah Al-Quran (terjemahan hidup dari ajaran Ilahi)."}, 
+                    {ar: "إِنَّمَا بُعِثْتُ لِأُتَمِّمَ مَكَارِمَ الْأَخْلَاقِ", id: "Sesungguhnya aku diutus hanya untuk menyempurnakan kemuliaan akhlak."}, 
+                    {ar: "كَانَ أَجْوَدَ النَّاسِ بِالْخَيْرِ وَأَجْوَدُ مَا يَكُونُ فِي رَمَضَانَ", id: "Beliau adalah manusia yang paling dermawan dalam kebaikan, dan kedermawanannya puncaknya di bulan Ramadhan."}, 
+                    {ar: "مَا عَابَ شَيْئًا قَطُّ طَعَامًا وَلَا غَيْرَهُ", id: "Beliau tidak pernah mencela sesuatu apapun, baik makanan maupun yang lainnya."}, 
+                    {ar: "يَمْزَحُ وَلَا يَقُولُ إِلَّا حَقًّا", id: "Beliau bercanda, namun tidak mengatakan kecuali kebenaran."}
+                ], 
+                dalil: [
+                    {src: "Al-Quran (Al-Qalam: 4)", ar: "وَإِنَّكَ لَعَلَىٰ خُلُقٍ عَظِيمٍ", id: "Dan sesungguhnya engkau (Muhammad) benar-benar berbudi pekerti yang agung."}, 
+                    {src: "Al-Quran (Al-Ahzab: 21)", ar: "لَّقَدْ كَانَ لَكُمْ فِي رَسُولِ اللَّهِ أُسْوَةٌ حَسَنَةٌ", id: "Sesungguhnya telah ada pada (diri) Rasulullah itu suri teladan yang baik bagimu."}, 
+                    {src: "Hadits (Bukhari)", ar: "كَانَ النَّبِيُّ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ أَحْسَنَ النَّاسِ خُلُقًا", id: "Nabi SAW adalah orang yang paling baik akhlaknya."}, 
+                    {src: "Hadits (Muslim)", ar: "مَا ضَرَبَ رَسُولُ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ شَيْئًا قَطُّ بِيَدِهِ وَلَا امْرَأَةً وَلَا خَادِمًا", id: "Rasulullah tidak pernah memukul apapun dengan tangannya sama sekali, tidak wanita (istri) dan tidak pula pembantu."}, 
+                    {src: "Al-Quran (Ali Imran: 159)", ar: "فَبِمَا رَحْمَةٍ مِّنَ اللَّهِ لِنتَ لَهُمْ وَلَوْ كُنتَ فَظًّا غَلِيظَ الْقَلْبِ لَانفَضُّوا مِنْ حَوْلِكَ", id: "Maka disebabkan rahmat dari Allah-lah kamu berlaku lemah lembut terhadap mereka. Sekiranya kamu bersikap keras lagi berhati kasar, tentulah mereka menjauhkan diri dari sekelilingmu."}
+                ]
+            },
+            
+            // --- RUBU 3: MUHLIKAT (21-30) ---
+            21: { 
+                t: "Kitab Ajaib Al-Qalb", a: "كتاب شرح عجائب القلب", 
+                resume: [
+                    "Pertama, Hati sebagai Raja. Hati (Qalb) adalah pemimpin, anggota tubuh adalah tentaranya. Jika raja baik, tentara baik.",
+                    "Kedua, Tentara Hati. Terdiri dari Syahwat (nafsu), Ghadab (amarah), dan Akal. Pertarungan abadi terjadi antara tentara setan (syahwat/ghadab) dan tentara malaikat (akal/ilmu).",
+                    "Ketiga, Empat Sifat Dasar. Sifat Sab'iyyah (buas), Bahimiyyah (binatang), Syaithaniyyah (setan), dan Rububiyyah (ketuhanan/sombong). Manusia harus menundukkan tiga pertama.",
+                    "Keempat, Pintu Masuk Setan. Setan masuk melalui marah, kenyang, cinta perhiasan, dan tergesa-gesa. Menutup pintu ini adalah jihad terbesar.",
+                    "Kelima, Hati yang Berbolak-balik. Hati bersifat dinamis, cepat berubah. Membutuhkan Muraqabah konstan agar tetap dalam ketaatan."
+                ], 
+                matan: [
+                    {ar: "مَنْ عَرَفَ نَفْسَهُ فَقَدْ عَرَفَ رَبَّهُ", id: "Siapa kenal dirinya, kenal Tuhannya. (Jalan ma'rifat)"},
+                    {ar: "الْقَلْبُ مَلِكُ الْأَعْضَاءِ وَالْجَوَارِحُ جُنُودُهُ", id: "Hati adalah raja anggota tubuh, dan anggota tubuh adalah tentaranya. (Sentralitas hati)"},
+                    {ar: "لَوْلَا الشَّيَاطِينُ يَحُومُونَ عَلَى قُلُوبِ بَنِي آدَمَ لَنَظَرُوا إِلَى مَلَكُوتِ السَّمَاوَاتِ", id: "Jika bukan karena setan mengerubungi hati anak Adam, niscaya mereka akan melihat Kerajaan Langit. (Hijab hati)"},
+                    {ar: "الْقَلْبُ مِرْآةٌ يَصْقُلُهَا الذِّكْرُ", id: "Hati adalah cermin yang bisa dibersihkan dengan dzikir. (Metafora penyucian)"},
+                    {ar: "جُنُودُ الْقَلْبِ أَرْبَعَةٌ", id: "Tentara hati ada empat (ilmu, marah, syahwat, dll). (Psikologi fakultas jiwa)"}
+                ], 
+                dalil: [
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "أَلَا وَإِنَّ فِي الْجَسَدِ مُضْغَةً إِذَا صَلَحَتْ صَلَحَ الْجَسَدُ كُلُّهُ وَإِذَا فَسَدَتْ فَسَدَ الْجَسَدُ كُلُّهُ أَلَا وَهِيَ الْقَلْبُ", id: "Dalam jasad ada segumpal daging. Jika ia baik, seluruh jasad baik. Jika ia rusak, seluruh jasad rusak. Ketahuilah, ia adalah hati."},
+                    {src: "Al-Quran (Asy-Syams: 9-10)", ar: "قَدْ أَفْلَحَ مَن زَكَّاهَا وَقَدْ خَابَ مَن دَسَّاهَا", id: "Sungguh beruntunglah orang yang menyucikan jiwa itu, dan sungguh merugilah orang yang mengotorinya."},
+                    {src: "Hadits (Muslim)", ar: "إِنَّ اللَّهَ لَا يَنْظُرُ إِلَى صُوَرِكُمْ وَأَمْوَالِكُمْ وَلَكِنْ يَنْظُرُ إِلَى قُلُوبِكُمْ وَأَعْمَالِكُمْ", id: "Allah tak lihat rupa dan harta kalian, tapi Dia lihat hati dan amal kalian."},
+                    {src: "Al-Quran (Qaaf: 37)", ar: "إِنَّ فِي ذَٰلِكَ لَذِكْرَىٰ لِمَن كَانَ لَهُ قَلْبٌ أَوْ أَلْقَى السَّمْعَ وَهُوَ شَهِيدٌ", id: "Sesungguhnya pada yang demikian itu benar-benar terdapat peringatan bagi orang-orang yang mempunyai hati atau yang menggunakan pendengarannya, sedang ia menyaksikannya."},
+                    {src: "Hadits (Tirmidzi)", ar: "يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ", id: "Wahai Dzat Yang membolak-balikkan hati, tetapkanlah hatiku di atas agama-Mu."}
+                ] 
+            },
+            22: { 
+                t: "Kitab Riyadhah Jiwa", a: "كتاب رياضة النفس", 
+                resume: [
+                    "Pertama, Perubahan Akhlak. Al-Ghazali membantah pandangan bahwa karakter tidak bisa diubah. Seperti binatang liar bisa dijinakkan, nafsu manusia bisa dididik.",
+                    "Kedua, Metode Pembiasaan. Akhlak baik dicapai dengan memaksa diri melakukan perbuatan baik sampai menjadi kebiasaan ringan.",
+                    "Ketiga, Guru Pembimbing (Syekh). Pentingnya pembimbing spiritual yang bisa melihat aib murid dan memberikan 'obat' yang tepat.",
+                    "Keempat, Tanda Penyakit Hati. Seseorang harus sadar ia sakit (berakhlak buruk) agar mau berobat. Teman yang jujur atau musuh yang mencela bisa menjadi cermin aib diri.",
+                    "Kelima, Terapi Lawan. Mengobati sifat kikir dengan memaksa sedekah, sombong dengan melakukan pekerjaan rendah."
+                ], 
+                matan: [
+                    {ar: "حُسْنُ الْخُلُقِ نِصْفُ الدِّينِ", id: "Akhlak baik separuh agama. (Posisi moralitas)"},
+                    {ar: "الْخُلُقُ هَيْئَةٌ فِي النَّفْسِ رَاسِخَةٌ", id: "Akhlak adalah kondisi jiwa yang tertanam kuat. (Definisi karakter)"},
+                    {ar: "لَوْ لَمْ تَتَغَيَّرِ الْأَخْلَاقُ لَبَطَلَتِ الْوَصَايَا وَالْمَوَاعِظُ", id: "Jika akhlak tak bisa diubah, niscaya nasihat dan wasiat menjadi sia-sia. (Validitas pendidikan)"},
+                    {ar: "دَاوُوا مَرْضَاكُمْ بِالصَّدَقَةِ وَحُسْنِ الْخُلُقِ", id: "Obatilah orang sakit kalian dengan sedekah dan akhlak yang baik. (Terapi amal)"},
+                    {ar: "النَّفْسُ كَالطِّفْلِ إِنْ تَهْمِلْهُ شَبَّ عَلَى حُبِّ الرَّضَاعِ", id: "Jiwa itu seperti anak kecil, jika kau biarkan, ia akan tumbuh besar dengan cinta menyusu (keinginan dasar). (Metafora pendidikan)"}
+                ], 
+                dalil: [
+                    {src: "Hadits (Baihaqi)", ar: "إِنَّمَا بُعِثْتُ لِأُتَمِّمَ مَكَارِمَ الْأَخْلَاقِ", id: "Sesungguhnya aku diutus hanya untuk menyempurnakan kemuliaan akhlak."},
+                    {src: "Hadits (Tirmidzi)", ar: "أَكْمَلُ الْمُؤْمِنِينَ إِيمَانًا أَحْسَنُهُمْ خُلُقًا", id: "Mukmin paling sempurna iman adalah yang terbaik akhlaknya."},
+                    {src: "Al-Quran (Asy-Syu'ara: 89)", ar: "إِلَّا مَنْ أَتَى اللَّهَ بِقَلْبٍ سَلِيمٍ", id: "Kecuali yang datang menghadap Allah dengan hati yang selamat."},
+                    {src: "Hadits (Bukhari)", ar: "الرِّفْقُ لَا يَكُونُ فِي شَيْءٍ إِلَّا زَانَهُ وَلَا يُنْزَعُ مِنْ شَيْءٍ إِلَّا شَانَهُ", id: "Kelembutan tak ada pada sesuatu kecuali menghiasinya, dan tidak dicabut dari sesuatu kecuali membuatnya buruk."},
+                    {src: "Atsar", ar: "أَدِّبْ نَفْسَكَ بِمَا تَكْرَهُهُ لِغَيْرِكَ وَتَحُبُّ الْخَيْرَ لَهُمْ كَمَا تُحِبُّهُ لِنَفْسِكَ", id: "Didiklah dirimu dengan apa yang kau benci dari orang lain, dan cintai kebaikan bagi mereka sebagaimana kau cintai untuk dirimu."}
+                ] 
+            },
+            23: { 
+                t: "Kitab Dua Syahwat", a: "كتاب كسر الشهوتين", 
+                resume: [
+                    "Pertama, Bahaya Kekenyangan. Perut adalah sumber utama syahwat lainnya. Kekenyangan mengeraskan hati, menghilangkan kecerdasan, dan memicu syahwat seksual.",
+                    "Kedua, Manfaat Lapar. Menjernihkan hati, menimbulkan rasa rendah diri (inkisar), dan mengingatkan pada penderitaan orang miskin.",
+                    "Ketiga, Bahaya Zina. Syahwat kemaluan jika tak terkendali menghancurkan agama dan dunia, namun jika disalurkan via nikah menjadi ibadah.",
+                    "Keempat, Menjaga Pandangan. Mata adalah panah setan. Menundukkan pandangan adalah langkah pertama mematahkan syahwat seksual.",
+                    "Kelima, Tingkatan Mengurangi Makan. Mulai dari sedikit demi sedikit, bukan ekstrem yang menyakiti tubuh."
+                ], 
+                matan: [
+                    {ar: "الْجُوعُ مَخْزَنُ الْعِبَادَةِ وَبَذْرُ التَّقْوَى", id: "Lapar adalah gudang ibadah dan benih ketakwaan. (Sumber energi spiritual)"},
+                    {ar: "أَصْلُ كُلِّ مَعْصِيَةٍ الشِّبَعُ وَطُولُ الْأَمَلِ", id: "Pokok segala maksiat adalah kenyang dan panjang angan-angan. (Akar masalah)"},
+                    {ar: "النَّظَرُ سَهْمٌ مَسْمُومٌ مِنْ سِهَامِ إِبْلِيسَ مَنْ تَرَكَهُ خَوْفًا مِنَ اللَّهِ أَوْرَثَهُ حَلَاوَةَ الْإِيمَانِ", id: "Pandangan adalah panah beracun Iblis; siapa meninggalkannya karena takut Allah, akan diwarisi manisnya iman."},
+                    {ar: "كَسْرُ الشَّهْوَةِ بِالْجُوعِ وَالصَّوْمِ وَقِلَّةِ النَّوْمِ", id: "Mematahkan syahwat dengan lapar, puasa, dan sedikit tidur. (Metode terapi)"},
+                    {ar: "مَنْ حَفِظَ بَطْنَهُ وَفَرْجَهُ وَلِسَانَهُ فَقَدْ كُفِيَ", id: "Siapa menjaga perut, kemaluan, dan lisannya, ia dicukupkan dari segala keburukan. (Jaminan selamat)"}
+                ], 
+                dalil: [
+                    {src: "Hadits (Tirmidzi)", ar: "مَا مَلَأَ آدَمِيٌّ وِعَاءً شَرًّا مِنْ بَطْنٍ بِحَسْبِ ابْنِ آدَمَ لُقَيْمَاتٌ يُقِمْنَ صُلْبَهُ", id: "Tak ada wadah lebih buruk diisi dari perut. Cukuplah bagi anak Adam beberapa suapan yang menegakkan tulang punggungnya."},
+                    {src: "Al-Quran (An-Nur: 30)", ar: "قُل لِّلْمُؤْمِنِينَ يَغُضُّوا مِنْ أَبْصَارِهِمْ وَيَحْفَظُوا فُرُوجَهُمْ", id: "Katakan pada laki-laki mukmin, tundukkan pandangan mereka dan pelihara kemaluan mereka."},
+                    {src: "Hadits (Bukhari)", ar: "مَنْ يَضْمَنْ لِي مَا بَيْنَ لَحْيَيْهِ وَمَا بَيْنَ رِجْلَيْهِ أَضْمَنْ لَهُ الْجَنَّةَ", id: "Siapa menjamin bagiku apa yang di antara dua tulang rahangnya (lisan) dan apa yang di antara dua kakinya (kemaluan), aku jamin dia masuk surga."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "يَا مَعْشَرَ الشَّبَابِ مَنِ اسْتَطَاعَ مِنْكُمُ الْبَاءَةَ فَلْيَتَزَوَّجْ فَإِنَّهُ أَغَضُّ لِلْبَصَرِ وَأَحْصَنُ لِلْفَرْجِ وَمَنْ لَمْ يَسْتَطِعْ فَعَلَيْهِ بِالصَّوْمِ فَإِنَّهُ لَهُ وِجَاءٌ", id: "Wahai para pemuda, siapa mampu menikah, menikahlah, karena itu lebih menundukkan pandangan dan menjaga kemaluan. Siapa tak mampu, berpuasalah, karena puasa itu adalah peredam syahwat."},
+                    {src: "Hadits (Baihaqi)", ar: "أَفْضَلُكُم مَنْزِلَةً عِنْدَ اللَّهِ أَطْوَلُكُمْ جُوعًا وَأَشَدُّكُمْ فَكْرًا", id: "Yang terbaik kedudukannya di sisi Allah adalah yang paling lama laparnya dan paling keras tafakkurnya."}
+                ] 
+            },
+            24: { 
+                t: "Kitab Bahaya Lisan", a: "كتاب آفات اللسان", 
+                resume: [
+                    "Pertama, Besar Dampak. Lisan bentuknya kecil tapi ketaatan dan kekafirannya besar. Iman tak lurus sebelum hati lurus, hati tak lurus sebelum lisan lurus.",
+                    "Kedua, Ghibah (Menggunjing). Memakan bangkai saudara. Haram menyebut aib orang lain kecuali untuk tujuan syar'i (seperti pengadilan).",
+                    "Ketiga, Namimah (Adu Domba). Pemutus hubungan sosial. Pelakunya tidak masuk surga.",
+                    "Keempat, Dusta dan Janji Palsu. Tanda kemunafikan. Termasuk bergurau dengan kebohongan.",
+                    "Kelima, Debat Kusir (Mira'). Mempertahankan pendapat untuk menjatuhkan lawan, bukan mencari kebenaran. Al-Ghazali sangat membenci ini."
+                ], 
+                matan: [
+                    {ar: "مَنْ صَمَتَ نَجَا", id: "Siapa diam, ia selamat. (Kunci keselamatan)"},
+                    {ar: "لِسَانُكَ أَسَدُكَ إِنْ أَطْلَقْتَهُ أَكَلَكَ", id: "Lisanmu singamu, jika kau lepas ia memakanmu. (Bahaya tak terkendali)"},
+                    {ar: "الْغِيبَةُ أَشَدُّ مِنَ الزِّنَا", id: "Ghibah lebih berat dari zina (karena merusak harga diri dan hak manusia)."},
+                    {ar: "بَلَاءُ الْإِنْسَانِ مِنَ اللِّسَانِ", id: "Bencana manusia yang paling besar datang dari lisan. (Sumber masalah)"},
+                    {ar: "قُلْ خَيْرًا أَوْ لِتَصْمُتْ", id: "Katakanlah perkataan yang baik atau diam. (Standar bicara)"}
+                ], 
+                dalil: [
+                    {src: "QS. Qaf: 18", ar: "مَا يَلْفِظُ مِنْ قَوْلٍ إِلَّا لَدَيْهِ رَقِيبٌ عَتِيدٌ", id: "Tiada suatu ucapan pun yang diucapkannya melainkan ada di dekatnya malaikat pengawas yang selalu hadir."},
+                    {src: "Hadits (Tirmidzi)", ar: "وَهَلْ يَكُبُّ النَّاسَ فِي النَّارِ عَلَى وُجُوهِهِمْ إِلَّا حَصَائِدُ أَلْسِنَتِهِمْ", id: "Yang menjerumuskan manusia ke neraka di atas wajah mereka hanyalah panen dari lisan mereka."},
+                    {src: "Al-Quran (Al-Hujurat: 12)", ar: "وَلَا يَغْتَب بَّعْضُكُم بَعْضًا أَيُحِبُّ أَحَدُكُمْ أَن يَأْكُلَ لَحْمَ أَخِيهِ مَيْتًا فَكَرِهْتُمُوهُ", id: "Jangan menggunjing sebagian yang lain. Apakah seorang di antara kamu suka memakan daging saudaranya yang sudah mati? Tentu kamu merasa jijik."},
+                    {src: "Hadits (Muttafaq Alaihi)", ar: "لَا يَدْخُلُ الْجَنَّةَ نَمَّامٌ", id: "Tak akan masuk surga orang yang suka mengadu domba (namimah)."},
+                    {src: "Hadits (Bukhari)", ar: "مَنْ كَانَ يُؤْمِنُ بِاللَّهِ وَالْيَوْمِ الْآخِرِ فَلْيَقُلْ خَيْرًا أَوْ لِيَصْمُتْ", id: "Siapa yang beriman kepada Allah dan hari akhir, hendaklah berkata yang baik atau diam."}
+                ] 
+            },
+            25: { 
+                t: "Kitab Marah & Hasad", a: "كتاب ذم الغضب", 
+                resume: [
+                    "Pertama, Mengendalikan Marah. Marah bisa padam dengan wudhu, mengubah posisi (duduk/baring), dan diam. Orang kuat adalah yang menahan marah.",
+                    "Kedua, Hilm (Penyantun). Sifat terpuji menahan diri saat mampu membalas.",
+                    "Ketiga, Hakikat Hasad. Menginginkan hilangnya nikmat orang lain. Ini dosa pertama di langit (Iblis) dan bumi (Qabil).",
+                    "Keempat, Terapi Hasad. Memaksa diri mendoakan dan memuji orang yang didengki untuk mematikan ego.",
+                    "Kelima, Ghibtah. Iri yang boleh: ingin seperti orang lain dalam kebaikan tanpa ingin nikmat orang itu hilang."
+                ], 
+                matan: [
+                    {ar: "الْحَسَدُ يَأْكُلُ الْحَسَنَاتِ كَمَا تَأْكُلُ النَّارُ الْحَطَبَ", id: "Hasad memakan kebaikan seperti api memakan kayu bakar. (Efek destruktif)"},
+                    {ar: "الْغَضَبُ شُعْبَةٌ مِنَ النَّارِ وَالْكِبْرُ رِدَاءُ اللَّهِ", id: "Marah adalah cabang api neraka, dan sombong adalah selendang Allah. (Asal-usul marah)"},
+                    {ar: "كَظْمُ الْغَيْظِ عِنْدَ الْقُدْرَةِ مِنْ عَزَائِمِ الْأُمُورِ", id: "Menahan marah saat mampu membalas adalah perkara agung (dari tekad yang kuat). (Kekuatan karakter)"},
+                    {ar: "الْحَاسِدُ عَدُوُّ نِعْمَةِ اللهِ عَلَى خَلْقِهِ", id: "Pendengki adalah musuh nikmat Allah atas makhluk-Nya. (Teologi hasad)"},
+                    {ar: "الْمُؤْمِنُ يَغْبِطُ وَالْمُنَافِقُ يَحْسُدُ", id: "Mukmin ghibtah (iri positif), munafik hasad (dengki). (Perbedaan niat)"}
+                ], 
+                dalil: [
+                    {src: "QS. Ali Imran: 134", ar: "وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ وَاللَّهُ يُحِبُّ الْمُحْسِنِينَ", id: "Orang yang menahan amarahnya dan memaafkan (kesalahan) orang. Allah menyukai orang-orang yang berbuat kebaikan."},
+                    {src: "Hadits (Thabrani)", ar: "لَا تَغْضَبْ وَلَكَ الْجَنَّةُ", id: "Jangan marah, bagimu surga."},
+                    {src: "QS. Al-Falaq: 5", ar: "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", id: "Dan dari kejahatan pendengki bila ia dengki."},
+                    {src: "Hadits (Abu Dawud)", ar: "إِيَّاكُمْ وَالْحَسَدَ فَإِنَّ الْحَسَدَ يَأْكُلُ الْحَسَنَاتِ", id: "Jauhilah hasad, karena sesungguhnya hasad memakan kebaikan."},
+                    {src: "Hadits (Bukhari)", ar: "لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ", id: "Bukanlah orang kuat yang menang gulat, tapi orang kuat adalah yang mampu menguasai dirinya saat marah."}
+                ] 
+            },
+            26: { 
+                t: "Kitab Celaan Dunia", a: "كتاب ذم الدنيا", 
+                resume: [
+                    "Pertama, Hakikat Dunia. Seperti bayangan, dikejar lari, ditinggal ia ikut. Atau seperti perempuan tua jelek yang bersolek.",
+                    "Kedua, Dunia Tercela. Segala kenikmatan yang melalaikan dari Allah. Adapun dunia yang membantu ibadah (makanan pokok, pakaian) adalah bagian agama.",
+                    "Ketiga, Tipuan Waktu. Hidup sangat singkat dibandingkan keabadian akhirat.",
+                    "Keempat, Sikap Mukmin. Mengambil dunia sekadar bekal musafir, tidak membangun istana di jembatan penyeberangan.",
+                    "Kelima, Perbandingan. Setetes air di jari dibandingkan lautan luas (akhirat)."
+                ], 
+                matan: [
+                    {ar: "حُبُّ الدُّنْيَا رَأْسُ كُلِّ خَطِيئَةٍ", id: "Cinta dunia pangkal segala kesalahan. (Akar dosa)"},
+                    {ar: "الدُّنْيَا جِيفَةٌ وَطُلَّابُهَا كِلَابٌ", id: "Dunia adalah bangkai, dan pencarinya adalah anjing. (Metafora kehinaan)"},
+                    {ar: "الدُّنْيَا سِجْنُ الْمُؤْمِنِ وَجَنَّةُ الْكَافِرِ", id: "Dunia adalah penjara mukmin dan surga bagi orang kafir. (Perspektif)"},
+                    {ar: "الدُّنْيَا مَزْرَعَةُ الْآخِرَةِ", id: "Dunia adalah ladang akhirat. (Fungsi positif)"},
+                    {ar: "كُنْ فِي الدُّنْيَا كَأَنَّكَ غَرِيبٌ أَوْ عَابِرُ سَبِيلٍ", id: "Jadilah di dunia seolah-olah engkau orang asing atau musafir di jalan. (Mentalitas transit)"}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Hadid: 20", ar: "وَمَا الْحَيَاةُ الدُّنْيَا إِلَّا مَتَاعُ الْغُرُورِ", id: "Dan kehidupan dunia ini tidak lain hanyalah kesenangan yang menipu."},
+                    {src: "Hadits (Tirmidzi)", ar: "لَوْ كَانَتِ الدُّنْيَا تَعْدِلُ عِنْدَ اللَّهِ جَنَاحَ بَعُوضَةٍ مَا سَقَى كَافِرًا مِنْهَا شَرْبَةَ مَاءٍ", id: "Jika dunia ini di sisi Allah senilai sayap nyamuk, niscaya Dia tidak akan memberi minum seorang kafir seteguk air pun."},
+                    {src: "QS. Al-Ankabut: 64", ar: "وَمَا هَٰذِهِ الْحَيَاةُ الدُّنْيَا إِلَّا لَهْوٌ وَلَعِبٌ ۚ وَإِنَّ الدَّارَ الْآخِرَةَ لَهِيَ الْحَيَوَانُ", id: "Dan tiadalah kehidupan dunia ini melainkan senda gurau dan main-main. Dan sesungguhnya akhirat itulah kehidupan yang kekal."},
+                    {src: "Hadits (Muslim)", ar: "الدُّنْيَا سِجْنُ الْمُؤْمِنِ وَجَنَّةُ الْكَافِرِ", id: "Dunia adalah penjara mukmin, dan surga bagi orang kafir."},
+                    {src: "Hadits (Bukhari)", ar: "كُنْ فِي الدُّنْيَا كَأَنَّكَ غَرِيبٌ أَوْ عَابِرُ سَبِيلٍ", id: "Jadilah di dunia seperti orang asing atau musafir."}
+                ] 
+            },
+            27: { 
+                t: "Kitab Kikir & Harta", a: "كتاب ذم البخل", 
+                resume: [
+                    "Pertama, Bakhil dan Syuhh. Bakhil adalah menahan harta wajib; Syuhh adalah keinginan tamak mengambil harta orang.",
+                    "Kedua, Obat Kikir. Menyadari harta tidak dibawa mati dan kikir mendatangkan kebencian manusia dan Allah.",
+                    "Ketiga, Bahaya Kekayaan. Kesibukan mengurus harta melalaikan dzikir, potensi sombong, dan hisab yang panjang.",
+                    "Keempat, Pujian Dermawan. Sifat Allah adalah Maha Pemberi. Dermawan mendekatkan diri pada sifat Tuhan.",
+                    "Kelima, Qana'ah. Merasa cukup dengan rezeki yang ada adalah kekayaan sesungguhnya."
+                ], 
+                matan: [
+                    {ar: "الْبَخِيلُ بَعِيدٌ مِنَ اللهِ بَعِيدٌ مِنَ الْجَنَّةِ", id: "Orang kikir jauh dari Allah, jauh dari manusia, dan jauh dari surga. (Konsekuensi spiritual)"},
+                    {ar: "الْمَالُ حَيَّةٌ فِيهَا سُمٌّ وَتِرْيَاقٌ فَسُمُّهَا فِي مَنْعِهَا وَتِرْيَاقُهَا فِي بَذْلِهَا", id: "Harta adalah ular, ada racun dan penawar. Racunnya adalah menahannya, dan penawarnya adalah membelanjakannya."},
+                    {ar: "السَّخَاءُ شَجَرَةٌ فِي الْجَنَّةِ فَمَنْ تَعَلَّقَ بِغُصْنٍ مِنْ أَغْصَانِهَا دَخَلَهَا", id: "Kedermawanan adalah pohon di surga, siapa berpegangan pada cabangnya akan masuk ke dalamnya."},
+                    {ar: "هَلَاكُ الْمَرْءِ فِي اثْنَتَيْنِ: الشُّحِّ الْمُطَاعِ وَالْهَوَى الْمُتَّبَعِ", id: "Kebinasaan orang pada dua: kekikiran yang ditaati dan hawa nafsu yang diikuti. (Penyebab celaka)"},
+                    {ar: "لَيْسَ الْغِنَى عَنْ كَثْرَةِ الْعَرَضِ وَلَكِنَّ الْغِنَى غِنَى النَّفْسِ", id: "Kaya itu bukan karena banyaknya harta benda, tetapi kaya yang sesungguhnya adalah kaya jiwa."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Hashr: 9", ar: "وَمَن يُوقَ شُحَّ نَفْسِهِ فَأُولَٰئِكَ هُمُ الْمُفْلِحُونَ", id: "Dan siapa yang dipelihara dari kekikiran dirinya, mereka itulah orang-orang yang beruntung."},
+                    {src: "Hadits (Tirmidzi)", ar: "السَّخِيُّ قَرِيبٌ مِنَ اللهِ قَرِيبٌ مِنَ الْجَنَّةِ قَرِيبٌ مِنَ النَّاسِ بَعِيدٌ مِنَ النَّارِ", id: "Dermawan dekat Allah, dekat surga, dekat manusia, jauh dari neraka."},
+                    {src: "QS. Al-Baqarah: 261", ar: "مَثَلُ الَّذِينَ يُنْفِقُونَ أَمْوَالَهُمْ فِي سَبِيلِ اللَّهِ كَمَثَلِ حَبَّةٍ أَنْبَتَتْ سَبْعَ سَنَابِلَ فِي كُلِّ سُنْبُلَةٍ مِائَةُ حَبَّةٍ ۗ وَاللَّهُ يُضَاعِفُ لِمَنْ يَشَاءُ", id: "Perumpamaan orang yang menafkahkan hartanya di jalan Allah seperti sebutir benih yang menumbuhkan tujuh bulir, pada setiap bulir seratus biji. Allah melipatgandakan bagi siapa yang Dia kehendaki."},
+                    {src: "Hadits (Muslim)", ar: "يَقُولُ ابْنُ آدَمَ مَالِي مَالِي وَهَلْ لَكَ مِنْ مَالِكَ إِلَّا مَا أَكَلْتَ فَأَفْنَيْتَ أَوْ لَبِسْتَ فَأَبْلَيْتَ أَوْ تَصَدَّقْتَ فَأَمْضَيْتَ", id: "Manusia berkata hartaku, hartaku. Padahal hartamu hanya yang dimakan lalu habis, yang dipakai lalu usang, atau yang disedekahkan lalu kekal."},
+                    {src: "Hadits (Bukhari)", ar: "لَيْسَ الْغِنَى عَنْ كَثْرَةِ الْعَرَضِ وَلَكِنَّ الْغِنَى غِنَى النَّفْسِ", id: "Kaya itu bukan banyak harta, tapi kaya jiwa."}
+                ] 
+            },
+            28: { 
+                t: "Kitab Jah & Riya", a: "كتاب ذم الجاه", 
+                resume: [
+                    "Pertama, Definisi Jah. Keinginan menguasai hati manusia agar mereka mengagungkan diri. Ini rebutan kekuasaan dengan Allah.",
+                    "Kedua, Bahaya Riya. Beramal untuk dilihat manusia. Riya membatalkan amal seperti api membakar kayu.",
+                    "Ketiga, Tingkatan Riya. Riya Jali (jelas) dan Riya Khafi (samar, seperti senang jika ibadahnya diketahui orang lain tanpa sengaja).",
+                    "Keempat, Terapi Riya. Menyembunyikan amal (ikhfa') seperti menyembunyikan dosa.",
+                    "Kelima, Pujian. Bahaya menyukai pujian dan benci celaan. Mukmin sejati menganggap pujian dan celaan sama saja."
+                ], 
+                matan: [
+                    {ar: "الرِّيَاءُ الشِّرْكُ الْأَصْغَرُ", id: "Riya adalah syirik kecil. (Status dosa)"},
+                    {ar: "حُبُّ الْجَاهِ وَالْمَالِ يُنْبِتَانِ النِّفَاقَ فِي الْقَلْبِ", id: "Cinta pangkat (jah) dan harta menumbuhkan kemunafikan di dalam hati. (Efek pada hati)"},
+                    {ar: "أَخْلِصْ دِينَكَ يَكْفِكَ الْعَمَلُ الْقَلِيلُ", id: "Ikhlaskan agamamu (niatmu), cukup bagimu amal sedikit. (Kekuatan ikhlas)"},
+                    {ar: "الْعَمَلُ لِأَجْلِ النَّاسِ شِرْكٌ", id: "Beramal karena manusia adalah syirik (riya). (Definisi praktis)"},
+                    {ar: "تَرْكُ الْعَمَلِ لِأَجْلِ النَّاسِ رِيَاءٌ", id: "Meninggalkan amal karena (takut) manusia adalah riya. (Tipuan setan)"}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Kahfi: 110", ar: "فَمَن كَانَ يَرْجُو لِقَاءَ رَبِّهِ فَلْيَعْمَلْ عَمَلًا صَالِحًا وَلَا يُشْرِكْ بِعِبَادَةِ رَبِّهِ أَحَدًا", id: "Siapa harap jumpa Tuhan, hendaklah beramal saleh dan jangan syirikkan seorang pun dalam ibadah kepada Tuhannya."},
+                    {src: "Hadits (Ahmad)", ar: "أَخْوَفُ مَا أَخَافُ عَلَيْكُمُ الشِّرْكُ الْأَصْغَرُ قَالُوا وَمَا هُوَ يَا رَسُولَ اللَّهِ قَالَ الرِّيَاءُ", id: "Paling kutakutkan atas kalian syirik kecil. Mereka bertanya, 'Apa itu?' Beliau menjawab, 'Riya'."},
+                    {src: "Hadits Qudsi (Muslim)", ar: "أَنَا أَغْنَى الشُّرَكَاءِ عَنِ الشِّرْكِ مَنْ عَمِلَ عَمَلًا أَشْرَكَ فِيهِ مَعِي غَيْرِي تَرَكْتُهُ وَشِرْكَهُ", id: "Aku paling tidak butuh sekutu. Siapa beramal menyekutukan Aku dengan selain-Ku, Kutinggalkan dia dan sekutunya."},
+                    {src: "QS. Al-Ma'un: 4-6", ar: "فَوَيْلٌ لِّلْمُصَلِّينَ، الَّذِينَ هُمْ عَن صَلَاتِهِمْ سَاهُونَ، الَّذِينَ هُمْ يُرَاءُونَ", id: "Celaka orang shalat, yang lalai dari shalatnya, yang berbuat riya."},
+                    {src: "Hadits (Ibn Majah)", ar: "مَا ذِئْبَانِ جَائِعَانِ أُرْسِلَا فِي غَنَمٍ بِأَفْسَدَ لَهَا مِنْ حِرْصِ الْمَرْءِ عَلَى الْمَالِ وَالشَّرَفِ لِدِينِهِ", id: "Dua serigala lapar di kandang domba tak lebih merusak agama daripada ketamakan seseorang terhadap harta dan kehormatan (pangkat)."}
+                ] 
+            },
+            29: { 
+                t: "Kitab Sombong & Ujub", a: "كتاب ذم الكبر", 
+                resume: [
+                    "Pertama, Hakikat Sombong. Sifat khusus Allah (Al-Mutakabbir). Manusia yang sombong menantang selendang Allah.",
+                    "Kedua, Sebab Sombong. Ilmu, amal, nasab, kecantikan, harta, kekuatan.",
+                    "Ketiga, Ujub. Merasa kelebihan diri adalah hasil usaha sendiri, melupakan anugerah Allah. Ujub menghapus pahala.",
+                    "Keempat, Terapi Tawadhu. Mengenal asal diri (dari mani hina) dan akhir diri (bangkai busuk). Melakukan pekerjaan rumah tangga sendiri.",
+                    "Kelima, Bahaya Meremehkan. Jangan meremehkan pendosa, mungkin akhir hidupnya husnul khatimah sedang kita su'ul khatimah."
+                ], 
+                matan: [
+                    {ar: "لَا يَدْخُلُ الْجَنَّةَ مَنْ كَانَ فِي قَلْبِهِ مِثْقَالُ ذَرَّةٍ مِنْ كِبْرٍ", id: "Tak masuk surga yang di hatinya ada sebiji sawi sombong. (Ancaman berat)"},
+                    {ar: "الْكِبْرِيَاءُ رِدَائِي وَالْعَظَمَةُ إِزَارِي فَمَنْ نَازَعَنِي فِي وَاحِدٍ مِنْهُمَا قَصَمْتُهُ", id: "Kesombongan selendang-Ku dan Keagungan adalah sarung-Ku, siapa merebut salah satunya Kuhancurkan. (Hak prerogatif Tuhan)"},
+                    {ar: "الْعُجْبُ يَأْكُلُ الْحَسَنَاتِ كَمَا تَأْكُلُ النَّارُ الْحَطَبَ", id: "Ujub (kagum pada diri sendiri) memakan kebaikan seperti api memakan kayu bakar. (Efek Ujub)"},
+                    {ar: "التَّوَاضُعُ رَأْسُ الْعِبَادَةِ وَأَصْلُهَا", id: "Tawadhu adalah pangkal ibadah dan akarnya. (Lawan sombong)"},
+                    {ar: "مَنْ تَوَاضَعَ لِلَّهِ رَفَعَهُ اللهُ", id: "Siapa tawadhu karena Allah, Allah angkat derajatnya. (Janji Allah)"}
+                ], 
+                dalil: [
+                    {src: "QS. Az-Zumar: 60", ar: "أَلَيْسَ فِي جَهَنَّمَ مَثْوًى لِّلْمُتَكَبِّرِينَ", id: "Bukankah neraka Jahannam itu adalah tempat tinggal bagi orang-orang yang menyombongkan diri?"},
+                    {src: "Hadits (Muslim)", ar: "الْكِبْرُ بَطَرُ الْحَقِّ وَغَمْطُ النَّاسِ", id: "Sombong adalah menolak kebenaran dan meremehkan orang lain."},
+                    {src: "QS. Luqman: 18", ar: "وَلَا تُصَعِّرْ خَدَّكَ لِلنَّاسِ وَلَا تَمْشِ فِي الْأَرْضِ مَرَحًا إِنَّ اللَّهَ لَا يُحِبُّ كُلَّ مُخْتَالٍ فَخُورٍ", id: "Jangan memalingkan mukamu dari manusia (karena sombong) dan jangan berjalan di muka bumi dengan angkuh. Sesungguhnya Allah tidak menyukai setiap orang yang sombong lagi membanggakan diri."},
+                    {src: "Hadits (Bukhari)", ar: "بَيْنَمَا رَجُلٌ يَمْشِي فِي حُلَّةٍ يُعْجِبُهُ نَفْسُهُ إِذْ خَسَفَ اللَّهُ بِهِ الْأَرْضَ", id: "Ada orang berjalan sombong dengan pakaiannya, mengagumi dirinya sendiri, tiba-tiba Allah benamkan dia ke bumi."},
+                    {src: "Hadits (Baihaqi)", ar: "ثَلَاثٌ مُهْلِكَاتٌ: شُحٌّ مُطَاعٌ وَهَوًى مُتَّبَعٌ وَإِعْجَابُ الْمَرْءِ بِنَفْسِهِ", id: "Tiga hal membinasakan: kekikiran yang ditaati, hawa nafsu yang diikuti, dan kekaguman orang pada dirinya (ujub)."}
+                ] 
+            },
+            30: { 
+                t: "Kitab Tertipu (Ghurur)", a: "كتاب ذم الغرور", 
+                resume: [
+                    "Pertama, Definisi Ghurur. Merasa aman dan yakin masuk surga tanpa amal, atau beramal tapi salah niat.",
+                    "Kedua, Kelompok Tertipu. Ulama yang sibuk ilmu tapi tak beramal. Ahli ibadah yang fokus ritual tapi hati kotor. Orang kaya yang sedekah tapi dari harta haram. Sufi yang mengaku sampai pada Allah tapi meninggalkan syariat.",
+                    "Ketiga, Obat Ghurur. Akal cerdas (Kays) yang selalu menghisab diri dan waspada.",
+                    "Keempat, Harap vs Tipuan. Harap (Raja') disertai usaha. Ghurur adalah harap tanpa usaha (angan-angan).",
+                    "Kelima, Pentingnya Ilmu. Hanya ilmu yang bisa menyingkap tipuan halus setan."
+                ], 
+                matan: [
+                    {ar: "الْكَيِّسُ مَنْ دَانَ نَفْسَهُ وَعَمِلَ لِمَا بَعْدَ الْمَوْتِ", id: "Orang cerdas adalah yang menghisab (mengevaluasi) dirinya dan beramal untuk kehidupan setelah mati. (Lawan Ghurur)"},
+                    {ar: "الْمَغْرُورُ مَنْ غَرَّهُ الشَّيْطَانُ بِعَفْوِ اللهِ وَكَرَمِهِ", id: "Orang tertipu adalah yang diperdaya setan dengan ampunan dan kemurahan Allah (tanpa amal). (Salah konsep)"},
+                    {ar: "لَا تَغْتَرَّ بِحِلْمِ اللهِ فَلَيْسَ كُلُّ مَغْفِرَةٍ سَهْلَةً", id: "Jangan terpedaya dengan kelembutan Allah (penundaan azab), karena tidak semua pengampunan itu mudah. (Istidraj)"},
+                    {ar: "الْعِلْمُ بِلَا عَمَلٍ غُرُورٌ وَالْعَمَلُ بِلَا إِخْلَاصٍ رِيَاءٌ", id: "Ilmu tanpa amal adalah tipuan, dan amal tanpa ikhlas adalah riya. (Jenis ghurur ulama)"},
+                    {ar: "طَلَبُ الْجَنَّةِ بِلَا عَمَلٍ ذَنْبٌ مِنَ الذُّنُوبِ", id: "Minta surga tanpa amal adalah dosa dari dosa-dosa. (Angan-angan kosong)"}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Infitar: 6", ar: "يَا أَيُّهَا الْإِنسَانُ مَا غَرَّكَ بِرَبِّكَ الْكَرِيمِ", id: "Wahai manusia, apakah yang telah memperdayakanmu (sehingga berani durhaka) terhadap Tuhanmu Yang Maha Pemurah?"},
+                    {src: "QS. Luqman: 33", ar: "فَلَا تَغُرَّنَّكُمُ الْحَيَاةُ الدُّنْيَا وَلَا يَغُرَّنَّكُم بِاللَّهِ الْغَرُورُ", id: "Janganlah kehidupan dunia memperdayakan kamu, dan jangan (pula) setan penipu memperdayakan kamu dalam (mentaati) Allah."},
+                    {src: "Hadits (Tirmidzi)", ar: "الْعَاجِزُ مَنْ أَتْبَعَ نَفْسَهُ هَوَاهَا وَتَمَنَّى عَلَى اللَّهِ", id: "Orang lemah adalah yang mengikuti hawa nafsunya lalu berangan-angan pada Allah (tentang surga tanpa amal)."},
+                    {src: "Al-Hadid: 14", ar: "وَغَرَّتْكُمُ الْأَمَانِيُّ حَتَّىٰ جَاءَ أَمْرُ اللَّهِ", id: "Kalian diperdaya angan-angan kosong, sehingga datanglah ketetapan Allah."},
+                    {src: "Atsar (Hasan Basri)", ar: "إِنَّ قَوْمًا أَلْهَتْهُمُ أَمَانِيُّ الْمَغْفِرَةِ حَتَّى خَرَجُوا مِنَ الدُّنْيَا بِلَا عَمَلٍ كَذَبُوا", id: "Sesungguhnya suatu kaum dilalaikan angan-angan ampunan hingga mereka keluar dari dunia tanpa amal, mereka dusta (karena harapan tanpa amal adalah ghurur)."}
+                ] 
+            },
+            
+            // --- RUBU 4: MUNJIYAT (31-40) ---
+            31: { 
+                t: "Kitab Taubat", a: "كتاب التوبة", 
+                resume: [
+                    "Pertama, Kewajiban Semesta yang Mendesak. Al-Ghazali menegaskan bahwa taubat adalah kewajiban fardhu 'ain bagi setiap individu di setiap waktu, karena tidak ada manusia yang luput dari dosa anggota tubuh atau lintasan hati yang kotor, sehingga menundunya adalah dosa baru.",
+                    "Kedua, Tiga Rukun Psikologis Taubat Nasuha. Taubat yang sah harus memadukan Ilmu (menyadari bahaya dosa sebagai racun), Hal (rasa penyesalan/nadham yang membakar hati), dan Amal (menahan diri saat ini, bertekad tidak mengulang di masa depan, dan memperbaiki masa lalu).",
+                    "Ketiga, Menebus Dosa (Qadha dan Raddul Mazalim). Taubat tidak cukup hanya dengan 'istighfar' lisan; jika dosa berkaitan dengan kewajiban Allah (shalat/puasa) wajib diqadha, dan jika berkaitan dengan hak manusia (harta/kehormatan) wajib dikembalikan atau dimintakan halal.",
+                    "Keempat, Obat bagi Penyakit Hati. Dosa digambarkan sebagai racun yang merusak keimanan, dan taubat adalah satu-satunya penawar racun tersebut sebelum menyebar dan mematikan hati secara permanen (su'ul khatimah).",
+                    "Kelima, Keseimbangan Takut dan Harap dalam Taubat. Seorang yang bertaubat tidak boleh merasa aman (ujub) dengan taubatnya, namun juga tidak boleh berputus asa; ia harus berada di antara rasa takut dosanya tidak diampuni dan harapan luasnya rahmat Allah."
+                ], 
+                matan: [
+                    {ar: "النَّدَمُ تَوْبَةٌ", id: "Penyesalan itu adalah (hakekat) taubat."},
+                    {ar: "التَّائِبُ مِنَ الذَّنْبِ كَمَنْ لَا ذَنْبَ لَهُ", id: "Orang yang bertaubat dari dosa seperti orang yang tidak memiliki dosa sama sekali."},
+                    {ar: "إِنَّ اللهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ", id: "Sesungguhnya Allah mencintai orang-orang yang bertaubat dan orang-orang yang mensucikan diri."},
+                    {ar: "تَرْكُ الذَّنْبِ أَيْسَرُ مِنْ طَلَبِ التَّوْبَةِ", id: "Meninggalkan dosa (di awal) itu lebih mudah daripada mencari (syarat-syarat) penerimaan taubat."},
+                    {ar: "كُلُّ بَنِي آدَمَ خَطَّاءٌ وَخَيْرُ الْخَطَّائِينَ التَّوَّابُونَ", id: "Setiap anak Adam pasti bersalah, dan sebaik-baik orang yang bersalah adalah yang bertaubat."}
+                ], 
+                dalil: [
+                    {src: "QS. At-Tahrim: 8", ar: "يَا أَيُّهَا الَّذِينَ آمَنُوا بِاللَّهِ تَوْبَةً نَصُوحًا عَسَىٰ رَبُّكُمْ أَنْ يُكَفِّرَ عَنْكُمْ سَيِّئَاتِكُمْ", id: "Hai orang-orang yang beriman, bertaubatlah kepada Allah dengan taubat nasuha (semurni-murninya). Mudah-mudahan Tuhanmu akan menutupi kesalahan-kesalahanmu."},
+                    {src: "QS. An-Nur: 31", ar: "وَتُوبُوا إِلَى اللَّهِ جَمِيعًا أَيُّهَ الْمُؤْمِنُونَ لَعَلَّكُمْ تُفْلِحُونَ", id: "Dan bertaubatlah kamu sekalian kepada Allah, hai orang-orang yang beriman supaya kamu beruntung."},
+                    {src: "Hadits (Muslim)", ar: "إِنَّ اللَّهَ يَبْسُطُ يَدَهُ بِاللَّيْلِ لِيَتُوبَ مُسِيءُ النَّهَارِ وَيَبْسُطُ يَدَهُ بِالنَّهَارِ لِيَتُوبَ مُسِيءُ اللَّيْلِ", id: "Sesungguhnya Allah membentangkan tangan-Nya di malam hari untuk menerima taubat pelaku dosa siang hari, dan membentangkan tangan-Nya di siang hari untuk pelaku dosa malam hari."},
+                    {src: "Hadits (Muslim)", ar: "لَوْ لَمْ تُذْنِبُوا لَذَهَبَ اللَّهُ بِكُمْ وَلَجَاءَ بِقَوْمٍ يُذْنِبُونَ فَيَسْتَغْفِرُونَ اللَّهَ فَيَغْفِرُ لَهُمْ", id: "Seandainya kalian tidak berdosa, niscaya Allah akan memusnahkan kalian dan mendatangkan suatu kaum yang berdosa lalu mereka memohon ampun kepada Allah, maka Allah mengampuni mereka."},
+                    {src: "Hadits (Bukhari)", ar: "لَلَّهُ أَشَدُّ فَرَحًا بِتَوْبَةِ عَبْدِهِ حِينَ يَتُوبُ إِلَيْهِ مِنْ أَحَدِكُمْ كَانَ عَلَى رَاحِلَتِهِ بِأَرْضِ فَلَاةٍ فَأَضَلَّهَا", id: "Sungguh Allah lebih gembira dengan taubat hamba-Nya daripada salah seorang di antara kalian yang menemukan kembali untanya yang hilang di padang pasir yang luas."}
+                ] 
+            },
+            32: { 
+                t: "Kitab Sabar & Syukur", a: "كتاب الصبر والشكر", 
+                resume: [
+                    "Pertama, Hakikat Sabar sebagai Pertarungan Motif. Sabar didefinisikan sebagai keteguhan motif agama (bā’its dīnī) dalam melawan dorongan hawa nafsu (bā’its hawā), yang bukan sekadar sikap pasif, melainkan perjuangan aktif mengendalikan diri dari keluh kesah dan maksiat.",
+                    "Kedua, Tiga Dimensi Penerapan Sabar. Al-Ghazali membagi sabar menjadi tiga medan juang: Sabar dalam ketaatan (memaksa diri beribadah), Sabar dari kemaksiatan (menahan diri dari dosa), dan Sabar atas musibah (tidak marah pada takdir Allah), di mana sabar menahan syahwat adalah yang terberat.",
+                    "Ketiga, Konstruksi Rasa Syukur. Syukur yang sejati harus terbangun dari tiga elemen utuh: Ilmu (menyadari nikmat berasal dari Allah semata), Hal (rasa gembira karena Sang Pemberi nikmat, bukan karena nikmatnya), dan Amal (menggunakan nikmat untuk ketaatan kepada Pemberinya).",
+                    "Keempat, Sinergi Iman Sabar dan Syukur. Iman diibaratkan sebagai burung dengan dua sayap atau mata uang dua sisi; separuh iman adalah kesabaran dalam menahan diri, dan separuh lainnya adalah rasa syukur dalam menerima pemberian, keduanya tak terpisahkan.",
+                    "Kelima, Tingkatan Syukur Tertinggi. Maqam syukur tertinggi bukanlah bersyukur saat mendapat kenikmatan materi, melainkan kemampuan bersyukur saat menerima ujian (bala'), karena menyadari bahwa ujian tersebut menggugurkan dosa dan menyelamatkan dari bencana akhirat yang lebih besar."
+                ], 
+                matan: [
+                    {ar: "الصَّبْرُ نِصْفُ الْإِيمَانِ", id: "Sabar itu separuh dari keimanan (pondasi mental)."},
+                    {ar: "الْإِيمَانُ نِصْفَانِ: نِصْفٌ صَبْرٌ وَنِصْفٌ شُكْرٌ", id: "Iman itu dua belahan: separuh kesabaran dan separuh rasa syukur."},
+                    {ar: "الصَّبْرُ ضِيَاءٌ", id: "Kesabaran adalah cahaya yang terang benderang (penerang kegelapan masalah)."},
+                    {ar: "مَنْ يَتَصَبَّرْ يُصَبِّرْهُ اللَّهُ", id: "Barangsiapa yang berusaha menyabarkan diri (latihan), niscaya Allah akan jadikan ia penyabar."},
+                    {ar: "الشُّكْرُ قَيْدُ النِّعَمِ وَمُطْلِقُ الْعَطَاءِ", id: "Syukur adalah pengikat nikmat (agar tidak lepas/lari) dan pembuka kucuran pemberian."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Baqarah: 153", ar: "يَا أَيُّهَا الَّذِينَ آمَنُوا اسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", id: "Hai orang-orang yang beriman, jadikanlah sabar dan shalat sebagai penolongmu, sesungguhnya Allah beserta orang-orang yang sabar."},
+                    {src: "QS. Ibrahim: 7", ar: "لَئِنْ شَكَرْتُمْ لَأَزِيدَنَّكُمْ وَلَئِنْ كَفَرْتُمْ إِنَّ عَذَابِي لَشَدِيدٌ", id: "Sesungguhnya jika kamu bersyukur, pasti Kami akan menambah (nikmat) kepadamu, dan jika kamu mengingkari (nikmat-Ku), maka sesungguhnya azab-Ku sangat pedih."},
+                    {src: "Hadits (Muslim)", ar: "عَجَبًا لِأَمْرِ الْمُؤْمِنِ إِنَّ أَمْرَهُ كُلَّهُ خَيْرٌ إِنْ أَصَابَتْهُ سَرَّاءُ شَكَرَ فَكَانَ خَيْرًا لَهُ وَإِنْ أَصَابَتْهُ ضَرَّاءُ صَبَرَ فَكَانَ خَيْرًا لَهُ", id: "Sungguh menakjubkan urusan seorang mukmin, semua urusannya baik. Jika mendapat kesenangan ia bersyukur, itu baik baginya. Jika mendapat kesusahan ia bersabar, itu baik baginya."},
+                    {src: "QS. Az-Zumar: 10", ar: "إِنَّمَا يُوَفَّى الصَّابِرُونَ أَجْرَهُمْ بِغَيْرِ حِسَابٍ", id: "Sesungguhnya hanya orang-orang yang bersabarlah yang dicukupkan pahala mereka tanpa batas."},
+                    {src: "Hadits (Bukhari)", ar: "وَمَا أُعْطِيَ أَحَدٌ عَطَاءً خَيْرًا وَأَوْسَعَ مِنَ الصَّبْرِ", id: "Dan tidaklah seseorang diberi pemberian yang lebih baik dan lebih luas daripada kesabaran."}
+                ] 
+            },
+            33: { 
+                t: "Kitab Takut & Harap", a: "كتاب الخوف والرجاء", 
+                resume: [
+                    "Pertama, Analogi Dua Sayap Burung. Al-Ghazali menjelaskan bahwa Khauf (Takut) dan Raja' (Harap) adalah dua sayap yang harus seimbang; jika salah satu hilang, iman akan pincang, dan jika keduanya hilang, hati akan mati. Keseimbangan ini mencegah putus asa dan rasa aman yang menipu.",
+                    "Kedua, Fungsi Psikologis Khauf. Rasa takut kepada Allah berfungsi sebagai 'cambuk' yang menggiring hamba untuk menjauhi maksiat dan membakar syahwat; tanpa rasa takut, nafsu manusia akan liar tak terkendali dan meremehkan dosa.",
+                    "Ketiga, Fungsi Psikologis Raja'. Harapan berfungsi sebagai 'penarik' yang memotivasi ibadah dan mendekatkan diri kepada Allah dengan cinta; Raja' yang benar harus disertai amal (usaha), karena harapan tanpa amal hanyalah Ghurur (angan-angan kosong).",
+                    "Keempat, Konteks Penggunaan yang Tepat. Saat sehat dan muda, seorang mukmin dianjurkan memperbesar porsi Takut agar tidak terjerumus maksiat, namun saat sakit parah atau mendekati ajal, wajib memperbesar porsi Harap agar bertemu Allah dengan prasangka baik.",
+                    "Kelima, Ketakutan Tertinggi (Husnul Khatimah). Ketakutan para 'Arifin bukan sekadar pada neraka, melainkan takut pada Su'ul Khatimah (akhir yang buruk) yang disebabkan oleh dosa tersembunyi atau penyimpangan hati yang tidak disadari semasa hidup."
+                ], 
+                matan: [
+                    {ar: "مَنْ خَافَ أَدْلَجَ وَمَنْ أَدْلَجَ بَلَغَ الْمَنْزِلَ", id: "Barangsiapa takut (musuh/rampok), ia berjalan di malam hari. Siapa berjalan malam, ia sampai tujuan dengan selamat."},
+                    {ar: "رَأْسُ الْحِكْمَةِ مَخَافَةُ اللَّهِ", id: "Pangkal dari segala hikmah (kebijaksanaan) adalah takut kepada Allah."},
+                    {ar: "الرَّجَاءُ حَادِي الْعَمَلِ", id: "Harapan adalah pengemudi (pendorong utama) amal perbuatan."},
+                    {ar: "لَا يَيْأَسُ مِنْ رَوْحِ اللَّهِ إِلَّا الْقَوْمُ الْكَافِرُونَ", id: "Tidak ada yang berputus asa dari rahmat Allah kecuali orang-orang kafir."},
+                    {ar: "الْخَوْفُ سَوْطُ اللَّهِ يَسُوقُ بِهِ عِبَادَهُ إِلَى الْمَوَاطِنِ الْجَلِيلَةِ", id: "Rasa takut adalah cambuk Allah yang dengannya Dia menggiring hamba-Nya menuju kedudukan yang mulia."}
+                ], 
+                dalil: [
+                    {src: "QS. As-Sajdah: 16", ar: "تَتَجَافَىٰ جُنُوبُهُمْ عَنِ الْمَضَاجِعِ يَدْعُونَ رَبَّهُمْ خَوْفًا وَطَمَعًا وَمِمَّا رَزَقْنَاهُمْ يُنْفِقُونَ", id: "Lambung mereka jauh dari tempat tidurnya (untuk shalat malam), sedang mereka berdoa kepada Tuhannya dengan rasa takut dan harap, dan mereka menafkahkan sebagian dari rezeki yang Kami berikan."},
+                    {src: "QS. Yusuf: 87", ar: "وَلَا تَيْأَسُوا مِنْ رَوْحِ اللَّهِ إِنَّهُ لَا يَيْأَسُ مِنْ رَوْحِ اللَّهِ إِلَّا الْقَوْمُ الْكَافِرُونَ", id: "Dan janganlah kamu berputus asa dari rahmat Allah. Sesungguhnya tiada berputus asa dari rahmat Allah, melainkan kaum yang kafir."},
+                    {src: "Hadits Qudsi (Bukhari)", ar: "أَنَا عِنْدَ ظَنِّ عَبْدِي بِي، وَأَنَا مَعَهُ إِذَا ذَكَرَنِي", id: "Aku tergantung persangkaan hamba-Ku pada-Ku, dan Aku bersamanya jika ia mengingat-Ku."},
+                    {src: "Hadits (Tirmidzi)", ar: "لَا يَلِجُ النَّارَ رَجُلٌ بَكَى مِنْ خَشْيَةِ اللَّهِ حَتَّى يَعُودَ اللَّبَنُ فِي الضَّرْعِ", id: "Tidak akan masuk neraka seseorang yang menangis karena takut kepada Allah, sampai air susu bisa kembali masuk ke putingnya (sesuatu yang mustahil)."},
+                    {src: "Hadits (Muslim)", ar: "لَا يَمُوتَنَّ أَحَدُكُمْ إِلَّا وَهُوَ يُحْسِنُ بِاللَّهِ الظَّنَّ", id: "Janganlah sekali-kali salah seorang dari kalian meninggal dunia kecuali dalam keadaan berbaik sangka kepada Allah."}
+                ] 
+            },
+            34: { 
+                t: "Kitab Fakir & Zuhud", a: "كتاب الفقر والزهد", 
+                resume: [
+                    "Pertama, Definisi Hakiki Zuhud. Zuhud bukanlah tidak memiliki harta sama sekali, melainkan hilangnya ketergantungan hati terhadap harta; orang zuhud bisa saja kaya, namun hatinya tidak gembira dengan bertambahnya harta dan tidak sedih dengan berkurangnya harta.",
+                    "Kedua, Kemuliaan Status Fakir. Fakir yang sabar (tidak mengeluh dan tidak tamak) memiliki derajat sangat tinggi di sisi Allah; Nabi SAW memilih hidup sebagai nabi yang hamba (miskin) dan orang miskin dijanjikan masuk surga 500 tahun lebih dulu dari orang kaya.",
+                    "Ketiga, Bahaya Cinta Dunia (Hubbud Dunya). Cinta dunia didiagnosa sebagai pangkal segala kesalahan yang membutakan hati dari akhirat, dan Zuhud adalah obat utama untuk membuang racun cinta dunia tersebut agar hati murni fokus beribadah.",
+                    "Keempat, Tingkatan Praktik Zuhud. Tingkatan terendah adalah meninggalkan yang haram (zuhud wajib), tingkatan tengah adalah meninggalkan yang syubhat, dan tingkatan tertinggi adalah meninggalkan kelebihan yang halal (fudhul) karena khawatir hisabnya yang panjang.",
+                    "Kelima, Kesadaran Kepemilikan. Seorang zahid memandang segala sesuatu di tangannya hanyalah titipan Allah yang bisa diambil kapan saja, sikap mental ini melahirkan ketenangan jiwa yang luar biasa, bebas dari stres dan kecemasan materi."
+                ], 
+                matan: [
+                    {ar: "الزُّهْدُ فِي الدُّنْيَا يُرِيحُ الْقَلْبَ وَالْبَدَنَ", id: "Zuhud terhadap dunia mengistirahatkan hati dan badan (dari kelelahan mengejar materi)."},
+                    {ar: "حُبُّ الدُّنْيَا رَأْسُ كُلِّ خَطِيئَةٍ", id: "Cinta dunia adalah pangkal dari segala kesalahan."},
+                    {ar: "لَيْسَ الزُّهْدُ تَحْرِيمَ الْحَلَالِ وَلَا إِضَاعَةَ الْمَالِ بَلْ تَرْكُ الِارْتِبَاطِ بِالْمَالِ", id: "Zuhud itu bukanlah mengharamkan yang halal dan bukan pula membuang-buang harta, melainkan meninggalkan keterikatan hati pada harta."},
+                    {ar: "اللَّهُمَّ أَحْيِنِي مِسْكِينًا وَأَمِتْنِي مِسْكِينًا وَاحْشُرْنِي فِي زُمْرَةِ الْمَسَاكِينِ", id: "Ya Allah, hidupkanlah aku dalam keadaan miskin, matikanlah aku dalam keadaan miskin, dan kumpulkanlah aku di hari kiamat bersama golongan orang-orang miskin."},
+                    {ar: "اِزْهَدْ فِي الدُّنْيَا يُحِبَّكَ اللَّهُ وَازْهَدْ فِيمَا فِي أَيْدِي النَّاسِ يُحِبَّكَ النَّاسُ", id: "Zuhudlah terhadap dunia, niscaya Allah akan mencintaimu, dan zuhudlah terhadap apa yang ada di tangan manusia, niscaya manusia akan mencintaimu."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Hadid: 23", ar: "لِكَيْلَا تَأْسَوْا عَلَىٰ مَا فَاتَكُمْ وَلَا تَفْرَحُوا بِمَا آتَاكُمْ وَاللَّهُ لَا يُحِبُّ كُلَّ مُخْتَالٍ فَخُورٍ", id: "(Kami jelaskan yang demikian itu) supaya kamu jangan berduka cita terhadap apa yang luput dari kamu, dan supaya kamu jangan terlalu gembira terhadap apa yang diberikan-Nya kepadamu. Dan Allah tidak menyukai setiap orang yang sombong lagi membanggakan diri."},
+                    {src: "QS. Taha: 131", ar: "وَلَا تَمُدَّنَّ عَيْنَيْكَ إِلَىٰ مَا مَتَّعْنَا بِهِ أَزْوَاجًا مِنْهُمْ زَهْرَةَ الْحَيَاةِ الدُّنْيَا لِنَفْتِنَهُمْ فِيهِ وَرِزْقُ رَبِّكَ خَيْرٌ وَأَبْقَىٰ", id: "Dan janganlah kamu tujukan kedua matamu kepada apa yang telah Kami berikan kepada golongan-golongan dari mereka, sebagai bunga kehidupan dunia untuk Kami uji mereka dengannya. Dan karunia Tuhanmu adalah lebih baik dan lebih kekal."},
+                    {src: "Hadits (Ibn Majah)", ar: "اِزْهَدْ فِي الدُّنْيَا يُحِبَّكَ اللَّهُ وَازْهَدْ فِيمَا فِي أَيْدِي النَّاسِ يُحِبَّكَ النَّاسُ", id: "Zuhudlah pada dunia niscaya Allah mencintaimu, dan zuhudlah pada apa yang ada di tangan manusia niscaya manusia mencintaimu."},
+                    {src: "Hadits (Tirmidzi)", ar: "مَا لِي وَلِلدُّنْيَا، مَا أَنَا فِي الدُّنْيا إِلَّا كَرَ اكِبٍ اسْتَظَلَّ تَحْتَ شَجَرَةٍ ثُمَّ رَاحَ وَتَرَكَهَا", id: "Apa urusanku dengan dunia? Aku di dunia ini hanyalah seperti pengendara yang berteduh di bawah pohon, kemudian pergi meninggalkannya."},
+                    {src: "Atsar (Ali bin Abi Thalib)", ar: "مِنْ عَلَامَةِ الزُّهْدِ أَنْ لَا يَفْرَحَ بِمَوْجُودٍ وَلَا يَحْزَنَ عَلَى مَفْقُودٍ", id: "Di antara tanda zuhud adalah tidak gembira dengan apa yang ada (didapatkan) dan tidak sedih dengan apa yang hilang."}
+                ] 
+            },
+            35: { 
+                t: "Kitab Tauhid & Tawakkal", a: "كتاب التوحيد والتوكل", 
+                resume: [
+                    "Pertama, Tauhid sebagai Pondasi Tawakkal. Tawakkal adalah buah dari Tauhid; seseorang tidak bisa berserah diri jika belum meyakini seyakin-yakinya bahwa tidak ada Pelaku mutlak di alam semesta ini kecuali Allah, dan segala sebab-akibat tunduk pada kehendak-Nya.",
+                    "Kedua, Definisi Tawakkal yang Benar. Tawakkal didefinisikan sebagai menyandarkan hati sepenuhnya hanya kepada Allah sebagai 'Al-Wakil' (Sang Penjamin), percaya penuh bahwa apa yang ditakdirkan-Nya adalah yang terbaik, serta tenang jiwanya saat menghadapi ketidakpastian.",
+                    "Ketiga, Tiga Tingkatan Orang Bertawakkal. (1) Seperti nasabah percaya pada pengacaranya (masih ada protes), (2) Seperti bayi percaya pada ibunya (hanya menangis pada ibunya), dan (3) Seperti mayat di tangan orang yang memandikan (pasrah total tanpa gerak/kehendak sendiri) - ini tingkatan Shiddiqin.",
+                    "Keempat, Hubungan Kasb (Usaha) dan Tawakkal. Tawakkal tidak menafikan usaha (kasb); berusaha adalah perintah syariat (ibadah fisik), sedangkan tawakkal adalah kondisi iman (ibadah hati), seperti orang sakit wajib minum obat (usaha) tapi hatinya yakin kesembuhan dari Allah (tawakkal).",
+                    "Kelima, Buah Manis Tawakkal (Ridha). Hasil akhir dari tawakkal adalah Ridha; apapun hasil dari usaha yang dilakukan, jika hati sudah bertawakkal, ia akan menerima dengan lapang dada tanpa penyesalan atau protes, karena yakin itulah pilihan terbaik dari Sang Wakil."
+                ], 
+                matan: [
+                    {ar: "التَّوَكُّلُ هُوَ الثِّقَةُ بِمَا عِنْدَ اللَّهِ وَالْيَأْسُ مِمَّا فِي أَيْدِي النَّاسِ", id: "Tawakkal adalah percaya penuh pada apa yang ada di sisi Allah dan putus asa (tidak berharap) pada apa yang ada di tangan manusia."},
+                    {ar: "اعْقِلْهَا وَتَوَكَّلْ", id: "Ikatlah untamu, kemudian bertawakkallah (gabungan sempurna antara ikhtiar dan tawakkal)."},
+                    {ar: "مَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ", id: "Barangsiapa bertawakkal kepada Allah, maka Dialah yang mencukupinya."},
+                    {ar: "لَوْ أَنَّكُمْ تَوَكَّلْتُمْ عَلَى اللَّهِ حَقَّ تَوَكُّلِهِ لَرَزَقَكُمْ كَمَا يَرْزُقُ الطَّيْرَ", id: "Seandainya kalian bertawakkal kepada Allah dengan sebenar-benarnya, niscaya Dia memberi rezeki sebagaimana burung diberi rezeki."},
+                    {ar: "أَلَيْسَ اللَّهُ بِكَافٍ عَبْدَهُ", id: "Bukankah Allah cukup untuk melindungi hamba-hamba-Nya?"}
+                ], 
+                dalil: [
+                    {src: "QS. At-Talaq: 3", ar: "وَمَنْ يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ إِنَّ اللَّهَ بَالِغُ أَمْرِهِ قَدْ جَعَلَ اللَّهُ لِكُلِّ شَيْءٍ قَدْرًا", id: "Dan barangsiapa yang bertawakkal kepada Allah niscaya Allah akan mencukupkan (keperluan)nya. Sesungguhnya Allah melaksanakan urusan yang (dikehendaki)-Nya. Sesungguhnya Allah telah mengadakan ketentuan bagi tiap-tiap sesuatu."},
+                    {src: "QS. Ali Imran: 159", ar: "فَإِذَا عَزَمْتَ فَتَوَكَّلْ عَلَى اللَّهِ إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", id: "Kemudian apabila kamu telah membulatkan tekad, maka bertawakkallah kepada Allah. Sesungguhnya Allah menyukai orang-orang yang bertawakkal kepada-Nya."},
+                    {src: "Hadits (Tirmidzi)", ar: "يَدْخُلُ الْجَنَّةَ مِنْ أُمَّتِي سَبْعُونَ أَلْفًا بِغَيْرِ حِسَابٍ هُمُ الَّذِينَ لَا يَتَطَيَّرُونَ وَلَا يَسْتَرْقُونَ وَعَلَى رَبِّهِمْ يَتَوَكَّلُونَ", id: "Akan masuk surga dari umatku 70.000 orang tanpa hisab: mereka adalah orang yang tidak meramal nasib sial, tidak meminta diruqyah, dan hanya kepada Tuhannya mereka bertawakkal."},
+                    {src: "Doa Nabi (Bukhari)", ar: "اللَّهُمَّ لَكَ أَسْلَمْتُ وَبِكَ آمَنْتُ وَعَلَيْكَ تَوَكَّلْتُ وَإِلَيْكَ أَنَبْتُ وَبِكَ خَاصَمْتُ", id: "Ya Allah, kepada-Mu aku berserah diri, kepada-Mu aku beriman, kepada-Mu aku bertawakkal, kepada-Mu aku kembali, dan dengan pertolongan-Mu aku berbantah."},
+                    {src: "QS. Al-Furqan: 58", ar: "وَتَوَكَّلْ عَلَى الْحَيِّ الَّذِي لَا يَمُوتُ وَسَبِّحْ بِحَمْدِهِ وَكَفَىٰ بِهِ بِذُنُوبِ عِبَادِهِ خَبِيرًا", id: "Dan bertawakkallah kepada Allah yang hidup (kekal) Yang tidak mati, dan bertasbihlah dengan memuji-Nya. Dan cukuplah Dia Maha Mengetahui dosa-dosa hamba-Nya."}
+                ] 
+            },
+            36: { 
+                t: "Kitab Cinta (Mahabbah)", a: "كتاب المحبة والشوق والأنس", 
+                resume: [
+                    "Pertama, Mahabbah sebagai Puncak Maqamat. Al-Ghazali menempatkan 'Cinta kepada Allah' sebagai tujuan tertinggi dari seluruh perjalanan spiritual. Segala maqam sebelumnya (taubat, sabar, zuhud) hanyalah persiapan menuju cinta, dan segala maqam sesudahnya (rindu, intim, ridha) adalah buah dari cinta.",
+                    "Kedua, Validitas Cinta Hamba ke Tuhan. Membantah pandangan yang mengatakan manusia tidak bisa mencintai Tuhan, Al-Ghazali menjelaskan bahwa cinta lahir dari persepsi terhadap keindahan, kesempurnaan, dan kebaikan (ihsan). Karena Allah adalah sumber mutlak ketiganya, maka Dia adalah Dzat yang paling berhak dicintai.",
+                    "Ketiga, Indikasi Cinta Sejati. Cinta bukan sekadar klaim lisan. Tandanya adalah: mendahulukan perintah Allah di atas hawa nafsu, lidah yang basah dengan dzikir, tidak takut mati karena rindu bertemu Kekasih, dan bersikap lembut terhadap sesama mukmin namun tegas terhadap orang kafir.",
+                    "Keempat, Dinamika Syauq (Rindu) dan Uns (Intim). Syauq adalah 'kebakaran' hati saat merindukan apa yang belum disaksikan dari Allah, sedangkan Uns adalah kegembiraan hati saat merasakan kedekatan (presence) dengan-Nya dalam khalwat (kesendirian).",
+                    "Kelima, Ridha sebagai Buah Cinta. Tanda cinta tertinggi adalah Ridha terhadap Qadha. Seorang pecinta tidak akan protes atas perlakuan Kekasihnya, bahkan rasa sakit ujian terasa nikmat karena ia tahu itu datang dari Dzat yang dicintainya."
+                ], 
+                matan: [
+                    {ar: "مَنْ عَرَفَ اللَّهَ أَحَبَّهُ", id: "Barangsiapa mengenal Allah (dengan ma'rifat yang benar), pasti akan mencintai-Nya."},
+                    {ar: "الْمَحَبَّةُ مَحْوُ الْأَثَرِ مَعَ إِثْبَاتِ الْمَحْبُوبِ", id: "Cinta adalah menghapus jejak diri (ego) demi menetapkan keberadaan Sang Kekasih."},
+                    {ar: "لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى أَكُونَ أَحَبَّ إِلَيْهِ مِنْ وَلَدِهِ وَوَالِدِهِ وَالنَّاسِ أَجْمَعِينَ", id: "Tidak sempurna iman salah seorang dari kalian hingga Aku lebih ia cintai daripada anaknya, orang tuanya, dan manusia seluruhnya."},
+                    {ar: "أَنْتَ مَعَ مَنْ أَحْبَبْتَ", id: "Engkau akan dikumpulkan bersama orang (Dzat) yang engkau cintai."},
+                    {ar: "قُلُوبُ الْعَارِفِينَ لَهَا عُيُونٌ تَرَى مَا لَا يَرَاهُ النَّاظِرُونَ", id: "Hati orang-orang yang ma'rifat memiliki mata, yang melihat apa yang tidak dilihat oleh orang biasa."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Baqarah: 165", ar: "وَمِنَ النَّاسِ مَنْ يَتَّخِذُ مِنْ دُونِ اللَّهِ أَنْدَادًا يُحِبُّونَهُمْ كَحُبِّ اللَّهِ ۖ وَالَّذِينَ آمَنُوا أَشَدُّ حُبًّا لِلَّهِ", id: "Dan di antara manusia ada yang menyembah tuhan selain Allah yang mereka cintai seperti mencintai Allah. Adapun orang-orang yang beriman sangat besar cintanya kepada Allah."},
+                    {src: "QS. Al-Maidah: 54", ar: "فَسَوْفَ يَأْتِي اللَّهُ بِقَوْمٍ يُحِبُّهُمْ وَيُحِبُّونَهُ أَذِلَّةٍ عَلَى الْمُؤْمِنِينَ أَعِزَّةٍ عَلَى الْكَافِرِينَ", id: "Maka Allah akan mendatangkan suatu kaum yang Allah mencintai mereka dan mereka pun mencintai-Nya, yang bersikap lemah lembut terhadap orang yang mukmin dan bersikap keras terhadap orang-orang kafir."},
+                    {src: "Hadits Qudsi (Bukhari)", ar: "وَلَا يَزَالُ عَبْدِي يَتَقَرَّبُ إِلَيَّ بِالنَّوَافِلِ حَتَّى أُحِبَّهُ، فَإِذَا أَحْبَبْتُهُ كُنْتُ سَمْعَهُ الَّذِي يَسْمَعُ بِهِ وَبَصَرَهُ الَّذِي يُبْصِرُ بِهِ", id: "Dan senantiasa hamba-Ku mendekatkan diri kepada-Ku dengan amalan sunnah hingga Aku mencintainya. Jika Aku telah mencintainya, Aku menjadi pendengarannya yang ia gunakan untuk mendengar, dan penglihatannya yang ia gunakan untuk melihat..."},
+                    {src: "Hadits (Bukhari)", ar: "ثَلَاثٌ مَنْ كُنَّ فِيهِ وَجَدَ حَلَاوَةَ الْإِيمَانِ: أَنْ يَكُونَ اللَّهُ وَرَسُولُهُ أَحَبَّ إِلَيْهِ مِمَّا سِوَاهُمَا", id: "Tiga perkara yang jika ada pada seseorang ia akan merasakan manisnya iman: Allah dan Rasul-Nya lebih ia cintai dari selain keduanya..."},
+                    {src: "Doa Nabi (Tirmidzi)", ar: "اللَّهُمَّ إِنِّي أَسْأَلُكَ حُبَّكَ، وَحُبَّ مَنْ يُحِبُّكَ، وَالْعَمَلَ الَّذِي يُبَلِّغُنِي حُبَّكَ", id: "Ya Allah, aku memohon kepada-Mu cinta-Mu, dan cinta orang yang mencintai-Mu, dan amal yang dapat menyampaikanku kepada cinta-Mu."}
+                ] 
+            },
+            37: { 
+                t: "Kitab Niat, Ikhlas & Sidq", a: "كتاب النية والإخلاص والصدق", 
+                resume: [
+                    "Pertama, Niat sebagai Ruh Amal. Al-Ghazali mengumpamakan niat sebagai 'nyawa' dan amal fisik sebagai 'tubuh'. Tubuh tanpa nyawa adalah bangkai. Niatlah yang mengubah kebiasaan (adat) menjadi ibadah, dan membedakan tingkatan pahala di sisi Allah.",
+                    "Kedua, Hakikat Ikhlas (Kemurnian). Ikhlas didefinisikan sebagai memurnikan tujuan hanya untuk mendekatkan diri kepada Allah, bebas dari campuran motif duniawi (riya', pujian, harta). Ikhlas diibaratkan seperti susu murni yang keluar bersih dari antara kotoran dan darah.",
+                    "Ketiga, Hakikat Sidq (Kejujuran Total). Sidq adalah tingkatan di atas ikhlas, yang mencakup kejujuran lisan, kejujuran niat, dan kejujuran amal (kesesuaian antara lahir dan batin). Orang yang Siddiq tidak akan melakukan sesuatu yang ia malu jika diketahui orang lain.",
+                    "Keempat, Bahaya Perusak Ikhlas. Al-Ghazali memperingatkan tentang 'hama' halus yang merusak amal, seperti senang dipuji, takut dicela, atau mengharap balasan makhluk. Amal sebesar gunung bisa menjadi debu berterbangan (haba'an mantsura) jika kehilangan ruh keikhlasan.",
+                    "Kelima, Tingkatan Motivasi Ibadah. Ada tiga level niat: Ibadah Budak (karena takut neraka), Ibadah Pedagang (karena mengharap surga), dan Ibadah Orang Merdeka (Ahrar) yaitu beribadah murni karena rasa syukur dan cinta kepada Allah (ini level Siddiqin)."
+                ], 
+                matan: [
+                    {ar: "إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى", id: "Sesungguhnya segala amal tergantung pada niatnya, dan setiap orang hanya mendapatkan apa yang ia niatkan."},
+                    {ar: "نِيَّةُ الْمُؤْمِنِ خَيْرٌ مِنْ عَمَلِهِ", id: "Niat seorang mukmin itu lebih baik (lebih berdampak) daripada amalnya (fisik semata)."},
+                    {ar: "الْإِخْلَاصُ سِرٌّ مِنْ أَسْرَارِي أَسْتَوْدِعُهُ قَلْبَ مَنْ أَحْبَبْتُ مِنْ عِبَادِي", id: "Ikhlas adalah satu rahasia dari rahasia-Ku, yang Aku titipkan di hati hamba yang Aku cintai."},
+                    {ar: "هَلَكَ الْعَامِلُونَ إِلَّا الْمُخْلِصُونَ، وَالْمُخْلِصُونَ عَلَى خَطَرٍ عَظِيمٍ", id: "Binasalah orang yang beramal kecuali yang ikhlas, dan orang yang ikhlas pun masih dalam bahaya yang besar (jika tidak dijaga)."},
+                    {ar: "مَثَلُ الْعَمَلِ بِغَيْرِ نِيَّةٍ كَمَثَلِ الْجَسَدِ بِلَا رُوحٍ", id: "Perumpamaan amal tanpa niat adalah seperti jasad tanpa roh."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Bayyinah: 5", ar: "وَمَا أُمِرُوا إِلَّا لِيَعْبُدُوا اللَّهَ مُخْلِصِينَ لَهُ الدِّينَ حُنَفَاءَ", id: "Padahal mereka tidak disuruh kecuali supaya menyembah Allah dengan memurnikan ketaatan kepada-Nya dalam (menjalankan) agama dengan lurus."},
+                    {src: "QS. Al-Insan: 9", ar: "إِنَّمَا نُطْعِمُكُمْ لِوَجْهِ اللَّهِ لَا نُرِيدُ مِنْكُمْ جَزَاءً وَلَا شُكُورًا", id: "Sesungguhnya kami memberi makanan kepadamu hanyalah untuk mengharapkan keridhaan Allah, kami tidak menghendaki balasan dari kamu dan tidak pula (ucapan) terima kasih."},
+                    {src: "Hadits (Nasai)", ar: "إِنَّ اللَّهَ لَا يَقْبَلُ مِنَ الْعَمَلِ إِلَّا مَا كَانَ لَهُ خَالِصًا وَابْتُغِيَ بِهِ وَجْهُهُ", id: "Sesungguhnya Allah tidak menerima amal kecuali yang murni bagi-Nya dan hanya mengharap wajah-Nya."},
+                    {src: "Hadits (Bukhari)", ar: "سَعْدُ بْنُ أَبِي وَقَّاصٍ: إِنَّكَ لَنْ تُنْفِقَ نَفَقَةً تَبْتَغِي بِهَا وَجْهَ اللَّهِ إِلَّا أُجِرْتَ عَلَيْهَا", id: "Sungguh tidaklah engkau menafkahkan suatu nafkah yang engkau niatkan karena Allah, melainkan engkau akan diberi pahala karenanya."},
+                    {src: "Atsar", ar: "أَخْلِصْ دِينَكَ يَكْفِكَ الْعَمَلُ الْقَلِيلُ", id: "Ikhlaskanlah agamamu (niatmu), niscaya amal yang sedikit akan mencukupimu."}
+                ] 
+            },
+            38: { 
+                t: "Kitab Muraqabah & Muhasabah", a: "كتاب المراقبة والمحاسبة", 
+                resume: [
+                    "Pertama, Musyaratah (Perjanjian Awal). Sebelum memulai hari, seorang mukmin harus melakukan 'kontrak kerja' dengan nafsunya; menetapkan target ibadah dan melarang dosa. Ini adalah langkah manajemen spiritual pertama.",
+                    "Kedua, Muraqabah (Pengawasan Melekat). Inti kitab ini adalah kesadaran bahwa Allah Maha Mengawasi (Ar-Raqib). Seseorang beribadah seolah-olah melihat Allah, atau setidaknya sadar ia sedang dilihat oleh Allah (Ihsan), yang mencegahnya dari maksiat saat sendirian.",
+                    "Ketiga, Muhasabah (Audit Harian). Di penghujung hari, wajib dilakukan evaluasi layaknya pedagang menghitung untung rugi. Jika untung (taat) bersyukur, jika rugi (maksiat) bertaubat. Orang yang tidak menghisab diri di dunia akan berat hisabnya di akhirat.",
+                    "Keempat, Mu'aqabah (Pemberian Sanksi). Jika nafsu berkhianat atau malas, ia harus dihukum (self-punishment) dengan hal yang mendidik, seperti sedekah harta atau shalat malam lebih panjang, agar nafsu jera dan tidak meremehkan dosa.",
+                    "Kelima, Mujahadah (Perjuangan Ekstra). Melatih diri dengan beban ibadah yang lebih berat dari biasanya untuk menundukkan sifat malas dan membentuk karakter spiritual yang tangguh."
+                ], 
+                matan: [
+                    {ar: "حَاسِبُوا أَنْفُسَكُمْ قَبْلَ أَنْ تُحَاسَبُوا وَزِنُوا أَنْفُسَكُمْ قَبْلَ أَنْ تُوزَنُوا", id: "Hisablah (evaluasilah) diri kalian sendiri sebelum kalian dihisab (di hari kiamat) dan timbanglah diri kalian sebelum kalian ditimbang."},
+                    {ar: "اعْبُدِ اللَّهَ كَأَنَّكَ تَرَاهُ فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ", id: "Beribadahlah kepada Allah seolah-olah engkau melihat-Nya, jika engkau tidak melihat-Nya, sesungguhnya Dia melihatmu."},
+                    {ar: "الْكَيِّسُ مَنْ دَانَ نَفْسَهُ وَعَمِلَ لِمَا بَعْدَ الْمَوْتِ وَالْعَاجِزُ مَنْ أَتْبَعَ نَفْسَهُ هَوَاهَا", id: "Orang yang cerdas adalah orang yang menghisab dirinya dan beramal untuk kehidupan setelah mati. Dan orang lemah yang mengikuti hawa nafsunya."},
+                    {ar: "رَحِمَ اللَّهُ عَبْدًا قَالَ لِنَفْسِهِ: أَلَسْتِ صَاحِبَةَ كَذَا؟ إِنَّمَا لَكِ فِي هَذَا الْيَوْمِ كَذَا", id: "Semoga Allah merahmati hamba yang berkata pada nafsunya: 'Bukankah kamu yang melakukan ini dan itu? Sesungguhnya bagianmu di hari ini hanyalah ini' (menegur dan membatasi diri)."},
+                    {ar: "هِمَّةُ الْمُؤْمِنِ فِي الْمُرَاقَبَةِ لِأَنَّهُ يَعْلَمُ أَنَّ اللَّهَ يَرَاهُ", id: "Puncak perhatian seorang mukmin terletak pada muraqabah karena ia tahu Allah melihatnya."}
+                ], 
+                dalil: [
+                    {src: "QS. Al-Hashr: 18", ar: "يَا أَيُّهَا الَّذِينَ آمَنُوا اتَّقُوا اللَّهَ وَلْتَنْظُرْ نَفْسٌ مَا قَدَّمَتْ لِغَدٍ ۖ وَاتَّقُوا اللَّهَ إِنَّ اللَّهَ خَبِيرٌ بِمَا تَعْمَلُونَ", id: "Hai orang-orang yang beriman, bertakwalah kepada Allah dan hendaklah setiap diri memperhatikan apa yang telah diperbuatnya untuk hari esok (akhirat). Dan bertakwalah kepada Allah, sesungguhnya Allah Maha Mengetahui apa yang kamu kerjakan."},
+                    {src: "QS. Qaf: 18", ar: "مَا يَلْفِظُ مِنْ قَوْلٍ إِلَّا لَدَيْهِ رَقِيبٌ عَتِيدٌ", id: "Tiada suatu ucapanpun yang diucapkannya melainkan ada di dekatnya malaikat pengawas yang selalu hadir."},
+                    {src: "Hadits (Tirmidzi)", ar: "لَا تَزُولُ قَدَمَا عَبْدٍ يَوْمَ الْقِيَامَةِ حَتَّى يُسْأَلَ عَنْ عُمُرِهِ فِيمَا أَفْنَاهُ وَعَنْ عِلْمِهِ فِيمَا فَعَلَ فِيهِ وَعَنْ مَالِهِ مِنْ أَيْنَ اكْتَسَبَهُ وَفِيمَا أَنْفَقَهُ وَعَنْ جِسْمِهِ فِيمَا أَبْلَاهُ", id: "Tidak akan bergeser kaki seorang hamba pada hari kiamat sampai ia ditanya tentang umurnya untuk apa ia habiskan, tentang ilmunya untuk apa ia amalkan, tentang hartanya dari mana didapat dan untuk apa dibelanjakan, dan tentang tubuhnya untuk apa ia rusak."},
+                    {src: "QS. Al-Alaq: 14", ar: "أَلَمْ يَعْلَمْ بِأَنَّ اللَّهَ يَرَىٰ", id: "Tidakkah dia mengetahui bahwa sesungguhnya Allah melihat segala perbuatannya?"},
+                    {src: "Atsar Umar bin Khattab", ar: "زِنُوا أَنْفُسَكُمْ قَبْلَ أَنْ تُوزَنُوا وَتَأَهَّبُوا لِلْعَرْضِ الْأَكْبَرِ", id: "Timbanglah amal diri kalian sebelum amal kalian ditimbang dan bersiap-siaplah untuk persembahan (pengadilan) yang paling besar."}
+                ] 
+            },
+            39: { 
+                t: "Kitab Tafakkur (Renungan)", a: "كتاب التفكر", 
+                resume: [
+                    "Pertama, Tafakkur sebagai Kunci Cahaya. Al-Ghazali menyebut tafakkur sebagai ibadah akal yang paling utama. Berpikir satu jam lebih baik dari ibadah setahun karena tafakkur melahirkan ilmu, ilmu melahirkan keadaan hati (hal), dan keadaan hati melahirkan amal.",
+                    "Kedua, Obyek Tafakkur yang Benar. Larangan keras memikirkan Dzat Allah karena akal manusia tidak akan mampu menjangkaunya. Tafakkur harus diarahkan pada makhluk ciptaan-Nya (langit, bumi, diri sendiri) sebagai 'cermin' yang memantulkan keagungan Pencipta.",
+                    "Ketiga, Metode Membaca Alam. Alam semesta dianggap sebagai 'buku terbuka'. Tafakkur adalah proses membaca ayat-ayat kauniyah untuk menemukan hikmah, desain, dan kasih sayang Allah di balik setiap detail ciptaan, dari orbit matahari hingga anatomi semut.",
+                    "Keempat, Tafakkur tentang Diri (Anfus). Merenungi aib diri sendiri, dosa-dosa masa lalu, dan potensi bahaya di masa depan. Ini melahirkan rasa takut (Khauf) dan mendorong perbaikan akhlak.",
+                    "Kelima, Buah Tafakkur. Hasil akhir dari tafakkur bukanlah wawasan intelektual semata, melainkan bertambahnya Ma'rifatullah (pengenalan pada Allah), rasa Ta'zim (pengagungan), dan Mahabbah (cinta) kepada Sang Pencipta."
+                ], 
+                matan: [
+                    {ar: "تَفَكُّرُ سَاعَةٍ خَيْرٌ مِنْ عِبَادَةِ سَنَةٍ", id: "Berpikir (merenung) sesaat itu lebih baik daripada ibadah (sunnah) satu tahun."},
+                    {ar: "تَفَكَّرُوا فِي الْخَلْقِ وَلَا تَتَفَكَّرُوا فِي الْخَالِقِ", id: "Berpikirlah kalian tentang ciptaan (makhluk), dan janganlah kalian berpikir tentang Dzat Pencipta (Khaliq)."},
+                    {ar: "لَا عِبَادَةَ كَالتَّفَكُّرِ", id: "Tidak ada ibadah yang setara dengan tafakkur (dalam dampak spiritualnya)."},
+                    {ar: "الْفِكْرَةُ مِرْآةُ الْحَسَنَاتِ وَالسَّيِّئَاتِ", id: "Pikiran (renungan) adalah cermin yang menampakkan kebaikan dan keburukanmu."},
+                    {ar: "وَيْلٌ لِمَنْ قَرَأَ آيَةَ التَّفَكُّرِ وَلَمْ يَتَفَفَكَّرْ فِيهَا", id: "Celakalah bagi orang yang membaca ayat tafakkur (penciptaan langit) namun tidak memikirkannya."}
+                ], 
+                dalil: [
+                    {src: "QS. Ali Imran: 190-191", ar: "إِنَّ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ وَاخْتِلَافِ اللَّيْلِ وَالنَّهَارِ لَآيَاتٍ لِأُولِي الْأَلْبَابِ، الَّذِينَ يَذْكُرُونَ اللَّهَ قِيَامًا وَقُعُودًا وَعَلَى جُنُوبِهِمْ وَيَتَفَكَّرُونَ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ", id: "Sesungguhnya dalam penciptaan langit dan bumi dan silih bergantinya malam dan siang terdapat tanda-tanda bagi ulul albab, (yaitu) orang-orang yang mengingat Allah sambil berdiri atau duduk atau dalam keadaan berbaring dan mereka memikirkan tentang penciptaan langit dan bumi."},
+                    {src: "QS. Al-Ghashiyah: 17", ar: "أَفَلَا يَنْظُرُونَ إِلَى الْإِبِلِ كَيْفَ خُلِقَتْ", id: "Maka apakah mereka tidak memperhatikan unta bagaimana ia diciptakan?"},
+                    {src: "QS. Adz-Dzariyat: 21", ar: "وَفِي أَنْفُسِكُمْ ۚ أَفَلَا تُبْصِرُونَ", id: "Dan (juga) pada dirimu sendiri. Maka apakah kamu tidak memperhatikan?"},
+                    {src: "Hadits (Thabrani)", ar: "أَعْطُوا أَعْيُنَكُمْ حَظَّهَا مِنَ الْعِبَادَةِ: النَّظَرُ فِي الْمُصْحَفِ وَالتَّفَكُّرُ فِي الْخَلْقِ", id: "Berikanlah mata kalian bagian ibadahnya: melihat mushaf dan memikirkan ciptaan Allah."},
+                    {src: "Atsar", ar: "إِنَّ فِي ذَلِكَ لَآيَاتٍ لِقَوْمٍ يَتَفَكَّرُونَ", id: "Sesungguhnya pada yang demikian itu benar-benar terdapat tanda-tanda (kekuasaan Allah) bagi kaum yang berpikir."}
+                ] 
+            },
+            40: { 
+                t: "Kitab Mengingat Mati", a: "كتاب ذكر الموت وما بعده", 
+                resume: [
+                    "Pertama, Hakikat Kematian. Mati bukanlah ketiadaan (nihilisme), melainkan perpindahan (transportasi) dari alam fana ke alam baqa, dan jembatan yang menghubungkan seorang kekasih (hamba) dengan Kekasihnya (Allah).",
+                    "Kedua, Terapi Dzikrul Maut. Mengingat mati berfungsi memendekkan angan-angan (Tulul Amal), membuat seseorang zuhud terhadap kemewahan dunia yang akan ditinggalkan, dan mendorong percepatan taubat sebelum terlambat.",
+                    "Ketiga, Dahsyatnya Sakaratul Maut. Al-Ghazali menggambarkan sakaratul maut sebagai rasa sakit yang luar biasa, seperti duri yang ditarik dari kain wol basah. Hanya iman yang kokoh yang mampu membuat seseorang tetap husnul khatimah saat akalnya goncang menghadapi sakarat.",
+                    "Keempat, Alam Kubur (Barzakh). Kubur adalah persinggahan pertama akhirat. Ia bisa menjadi 'Taman Surga' bagi mukmin yang saleh atau 'Lubang Neraka' bagi pendosa. Teman sejati di alam kubur hanyalah amal saleh.",
+                    "Kelima, Pentingnya Husnul Khatimah. Status akhir seseorang ditentukan oleh kondisi hatinya saat nyawa dicabut. Kematian yang baik tidak datang tiba-tiba, ia adalah cerminan dari kebiasaan hidup. 'Seseorang akan mati sesuai kebiasaan hidupnya'."
+                ], 
+                matan: [
+                    {ar: "أَكْثِرُوا ذِكْرَ هَاذِمِ اللَّذَّاتِ: الْمَوْتِ", id: "Perbanyaklah mengingat pemutus segala kenikmatan, yaitu kematian."},
+                    {ar: "كَفَى بِالْمَوْتِ وَاعِظًا", id: "Cukuplah kematian itu sebagai pemberi nasehat (tanpa perlu kata-kata)."},
+                    {ar: "تُحْفَةُ الْمُؤْمِنِ الْمَوْتُ", id: "Kematian adalah hadiah berharga bagi seorang mukmin (karena mengantarnya ke surga)."},
+                    {ar: "الْمَوْتُ جِسْرٌ يُوصِلُ الْحَبِيبَ إِلَى الْحَبِيبِ", id: "Kematian adalah jembatan yang menghubungkan seorang kekasih dengan Kekasihnya."},
+                    {ar: "مَنْ أَحَبَّ لِقَاءَ اللَّهِ أَحَبَّ اللَّهُ لِقَاءَهُ", id: "Barangsiapa yang rindu bertemu Allah, maka Allah pun rindu bertemu dengannya."}
+                ], 
+                dalil: [
+                    {src: "QS. Ali Imran: 185", ar: "كُلُّ نَفْسٍ ذَائِقَةُ الْمَوْتِ ۗ وَإِنَّمَا تُوَفَّوْنَ أُجُورَكُمْ يَوْمَ الْقِيَامَةِ", id: "Tiap-tiap yang berjiwa akan merasakan mati. Dan sesungguhnya pada hari kiamat sajalah disempurnakan pahalamu."},
+                    {src: "QS. Al-Jumu'ah: 8", ar: "قُلْ إِنَّ الْمَوْتَ الَّذِي تَفِرُّونَ مِنْهُ فَإِنَّهُ مُلَاقِيكُمْ", id: "Katakanlah: 'Sesungguhnya kematian yang kamu lari daripadanya, maka sesungguhnya kematian itu akan menemui kamu'."},
+                    {src: "QS. Al-Mulk: 2", ar: "الَّذِي خَلَقَ الْمَوْتَ وَالْحَيَاةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا", id: "Yang menjadikan mati dan hidup, supaya Dia menguji kamu, siapa di antara kamu yang lebih baik amalnya."},
+                    {src: "Hadits (Tirmidzi)", ar: "الْقَبْرُ رَوْضَةٌ مِنْ رِيَاضِ الْجَنَّةِ أَوْ حُفْرَةٌ مِنْ حُفَرِ النَّارِ", id: "Kuburan itu bisa menjadi salah satu taman dari taman-taman surga, atau salah satu lubang dari lubang-lubang neraka."},
+                    {src: "Hadits (Bukhari)", ar: "لَا يَتَمَنَّيَنَّ أَحَدُكُمُ الْمَوْتَ لِضُرٍّ نَزَلَ بِهِ", id: "Janganlah salah seorang di antara kalian mengharapkan kematian karena musibah yang menimpanya (tetapi mintalah kebaikan)."}
+                ] 
+            }
+        };
+
+        // =================================================================
+        // FIREBASE DAN PROGRESS TRACKING (SIMULASI MENGGUNAKAN localStorage)
+        // =================================================================
+
+        const USER_PROGRESS_KEY = 'ihya_explorer_progress_v3';
+        
+        // Fungsi untuk mengambil progres dari LocalStorage
+        function getProgress() {
+            try {
+                const progress = JSON.parse(localStorage.getItem(USER_PROGRESS_KEY));
+                return progress || {};
+            } catch (e) {
+                console.error("Error loading progress from localStorage:", e);
+                return {};
+            }
+        }
+
+        // Fungsi untuk menyimpan progres ke LocalStorage
+        function saveProgress(progress) {
+            try {
+                localStorage.setItem(USER_PROGRESS_KEY, JSON.stringify(progress));
+                updateProgressDisplay();
+            } catch (e) {
+                console.error("Error saving progress to localStorage:", e);
+            }
+        }
+
+        // Fungsi untuk menandai Kitab selesai
+        function markKitab(kitabId) {
+            const progress = getProgress();
+            progress[kitabId] = true;
+            saveProgress(progress);
+            // Muat ulang kitab untuk update tombol
+            loadKitab(kitabId); 
+        }
+
+        // Fungsi untuk menandai Kitab belum selesai (unmark)
+        function unmarkKitab(kitabId) {
+            const progress = getProgress();
+            delete progress[kitabId];
+            saveProgress(progress);
+            // Muat ulang kitab untuk update tombol
+            loadKitab(kitabId);
+        }
+
+        // Fungsi untuk menghitung dan memperbarui tampilan progress
+        function updateProgressDisplay() {
+            const progress = getProgress();
+            const completedKitab = Object.keys(progress).filter(id => progress[id]).length;
+            const totalKitab = Object.keys(dbIhya).length;
+            const percentage = totalKitab > 0 ? Math.round((completedKitab / totalKitab) * 100) : 0;
+
+            const progressBar = document.getElementById('progress-bar-fill');
+            const progressText = document.getElementById('progress-text');
+            
+            if (progressBar && progressText) {
+                progressBar.style.width = `${percentage}%`;
+                progressBar.classList.remove('bg-success-500', 'bg-sand-500', 'bg-warning-500', 'bg-primary-500');
+                if (percentage === 100) {
+                    progressBar.classList.add('bg-success-500');
+                    progressText.classList.add('text-success-300');
+                } else if (percentage > 50) {
+                    progressBar.classList.add('bg-primary-500');
+                    progressText.classList.add('text-primary-300');
+                } else if (percentage > 0) {
+                    progressBar.classList.add('bg-sand-500');
+                    progressText.classList.add('text-sand-300');
+                } else {
+                    progressBar.classList.add('bg-primary-500');
+                    progressText.classList.add('text-primary-300');
+                }
+
+
+                progressText.textContent = `${percentage}% (${completedKitab}/${totalKitab})`;
+            }
+
+            // Update status ikon di sidebar
+            document.querySelectorAll('.nav-item').forEach(btn => {
+                // Hapus ikon yang sudah ada untuk menghindari duplikasi
+                let icon = btn.querySelector('.status-icon');
+                if (icon) {
+                    icon.remove();
+                }
+
+                const id = parseInt(btn.id.split('-')[1]);
+                if (progress[id]) {
+                    // Tambahkan ikon "Selesai"
+                    icon = document.createElement('span');
+                    icon.className = 'status-icon mr-2 w-4 inline-block text-center';
+                    icon.innerHTML = '<span class="text-success-500 font-extrabold text-lg">✓</span>'; 
+                    btn.prepend(icon);
+                } else {
+                    // Tambahkan ikon placeholder
+                    icon = document.createElement('span');
+                    icon.className = 'status-icon mr-2 w-4 inline-block';
+                    icon.innerHTML = '<span class="text-gray-300">○</span>';
+                    btn.prepend(icon);
+                }
+            });
+        }
+
+
+        // =================================================================
+        // LOGIC QUIZ DAN FUNGSI UTILITY
+        // [Immersive content redacted for brevity.]
+        // =================================================================
+        
+        // Data untuk 50 Quiz
+        const quizData = [
+            // Kitab 1: Ilmu
+            { q: "Menurut Al-Ghazali, ilmu apa yang wajib dipelajari setiap individu (fardhu 'ain)?", a: "Ilmu yang berkaitan dengan keadaan hati (sabar, syukur, takut) dan tata cara ibadah harian.", h: "Ingatlah pada 'keadaan hati' dan ibadah personal."},
+            { q: "Apa yang disebut oleh Al-Ghazali sebagai 'Bencana ilmu' (آفَةُ الْعِلْمِ)?", a: "Kesombongan (ujub/khuyala').", h: "Ini adalah sifat hati yang merusak ilmu."},
+            // Kitab 2: Aqidah
+            { q: "Al-Ghazali menyebut iman seorang yang hanya ikut-ikutan (taklid) itu sah, namun ia berdosa karena meninggalkan apa?", a: "Penelitian dan pengkajian (Nadzhar).", h: "Dosa ini berlaku bagi orang yang mampu menggunakan akalnya."},
+            { q: "Apa kalimat yang menjadi kaidah dalam Kitab Aqidah terkait Dzat Allah?", a: "Segala yang terlintas di benakmu tentang Allah, maka Allah tidak serupa dengan itu.", h: "Kutipan ini mencegah penyerupaan (tasybih)."},
+            // Kitab 3: Taharah
+            { q: "Manakah yang merupakan level kesucian tertinggi (ke-4) menurut Al-Ghazali?", a: "Menyucikan Sir (rahasia batin) dari selain Allah.", h: "Ini adalah tingkatan suci dari ketergantungan."},
+            { q: "Hadits 'الطُّهُورُ شَطْرُ الْإِيمَانِ' berarti taharah (bersuci) adalah...", a: "Separuh dari keimanan.", h: "Taharah fisik dan batin adalah fondasi."},
+            // Kitab 4: Shalat
+            { q: "Al-Ghazali menyamakan shalat tanpa khusyu' seperti apa?", a: "Mayat tanpa nyawa.", h: "Khusyu' adalah esensi spiritual ibadah."},
+            { q: "Dimensi shalat apa yang digambarkan sebagai 'puncak kedekatan' hamba dengan Tuhannya?", a: "Sujud.", h: "Poin ini didukung hadits tentang memperbanyak doa."},
+            // Kitab 5: Zakat
+            { q: "Mengapa memberi sedekah secara rahasia (sirr) lebih utama menurut Al-Ghazali?", a: "Untuk menjaga keikhlasan hati dari riya.", h: "Ini terkait dengan adab dan terapi jiwa."},
+            { q: "Kutipan matan 'الْبَخِيْلُ بَعِيْدٌ مِنَ اللَّهِ بَعِيْدٌ مِنَ النَّاسِ' berarti orang pelit jauh dari Allah, jauh dari manusia, dan dekat dari...", a: "Neraka.", h: "Lihat konsekuensi spiritual sifat kikir."},
+            // Kitab 6: Puasa
+            { q: "Puasa tingkatan Khususul Khusus adalah puasa dari apa?", a: "Puasa hati (menjaga hati dari pikiran kotor dan selain Allah).", h: "Tingkatan tertinggi melibatkan organ internal yang paling esensial."},
+            { q: "Mengapa puasa disebut ibadah yang paling sulit dimasuki riya'?", a: "Karena puasa adalah ibadah samadiyah (ketidaktergantungan) yang sifatnya tersembunyi.", h: "Orang lain tidak tahu Anda benar-benar puasa atau tidak."},
+            // Kitab 7: Haji
+            { q: "Apa yang dilambangkan oleh pakaian Ihram putih tak berjahit?", a: "Kain kafan pembungkus jenazah (simulasi kematian).", h: "Ini adalah refleksi spiritual awal haji."},
+            { q: "Inti dan rukun terbesar haji adalah ibadah...", a: "Wukuf di Arafah.", h: "Ada hadits ringkas yang menyebutkan rukun ini."},
+            // Kitab 8: Al-Quran
+            { q: "Apa sinergi 'Tiga Alat' yang terlibat dalam tilawah Al-Quran yang benar?", a: "Lisan, akal, dan hati.", h: "Tilawah bukan hanya bacaan fisik."},
+            { q: "Tujuan utama tilawah adalah perenungan. Istilah Arab untuk 'membaca perlahan' yang dilarang terburu-buru adalah...", a: "Tartil.", h: "Lihat QS. Al-Muzzammil: 4."},
+            // Kitab 9: Dzikir
+            { q: "Apa yang disebut Al-Ghazali sebagai 'inti' (sumsum/otak) dari ibadah?", a: "Doa (الدُّعَاءُ مُخُّ الْعِبَادَةِ).", h: "Doa adalah pengakuan kelemahan mutlak."},
+            { q: "Dzikir apa yang dinyatakan paling utama?", a: "Laa ilaha illallah.", h: "Ini adalah kalimat tauhid."},
+            // Kitab 10: Wirid
+            { q: "Wirid yang paling dicintai Allah adalah amal yang paling...", a: "Rutin (Adwam), meskipun sedikit.", h: "Ingat pepatah Nabi tentang konsistensi."},
+            { q: "Apa yang disebut 'Warid' yang tidak akan didapatkan oleh orang yang tidak punya 'Wirid'?", a: "Ilham spiritual atau cahaya batin.", h: "Wirid (rutinitas) membuka jalur spiritual (Warid)."},
+            // Kitab 11: Makan
+            { q: "Apa tujuan utama (المَقْصَدُ) makan yang seharusnya diniatkan menurut Kitab Adab Al-Akl?", a: "Untuk mendapatkan kekuatan (taqawwi) beribadah.", h: "Makan adalah alat, bukan tujuan."},
+            { q: "Kekenyangan (الشِّبَعُ) memiliki dampak buruk mengeraskan hati dan melemahkan...", a: "Pikiran (Fikr).", h: "Ingat efek fisiologis terhadap jiwa."},
+            // Kitab 12: Nikah
+            { q: "Bencana pernikahan yang besar (آفَاتُ النِّكَاحِ الْعَظِيمَةُ) adalah sibuk dengan keturunan sehingga lalai dari...", a: "Allah.", h: "Pernikahan harus tetap berorientasi vertikal."},
+            { q: "Hadits 'عَلَيْكَ بِذَاتِ الدِّيْنِ تَرِبَتْ يَدَاكَ' menyarankan kriteria utama pasangan yaitu...", a: "Agama (Dien).", h: "Ini adalah rekomendasi Nabi."},
+            // Kitab 13: Usaha
+            { q: "Mengapa pedagang harus berniat memenuhi kebutuhan umat Muslim (fardhu kifayah)?", a: "Untuk mengubah aktivitas dunia menjadi ibadah yang bernilai tinggi.", h: "Niat yang benar mengubah adat menjadi taat."},
+            { q: "Hadits 'خَيْرُ الكَسْبِ عَمَلُ الرَّجُلِ بِيَدِهِ' menjelaskan sebaik-baik mata pencaharian adalah...", a: "Hasil kerja tangan sendiri.", h: "Poin ini memuji kerja keras fisik."},
+            // Kitab 14: Halal Haram
+            { q: "Tingkatan 'Wara'' yang harus dihindari untuk menyelamatkan agama dan kehormatan adalah area...", a: "Syubhat (samar).", h: "Daerah abu-abu yang berada di antara halal dan haram."},
+            { q: "Apa yang tidak akan masuk surga jika tumbuh dari harta haram (سُحْتٍ)?", a: "Daging (لَحْمٌ).", h: "Makanan haram menjadi darah daging."},
+            // Kitab 15: Sahabat
+            { q: "Cinta dan persaudaraan sejati harus didasari oleh...", a: "Cinta karena Allah (Ukhuwah Fillah).", h: "Ini fondasi persahabatan spiritual."},
+            { q: "Prinsip 'أَقِلَّ الْعِتَابَ تَدُمْ الْمَوَدَّةُ' mengajarkan bahwa untuk melanggengkan kasih sayang, kita harus mengurangi...", a: "Celaan (tegur sapa yang keras).", h: "Terkait manajemen konflik dalam persahabatan."},
+            // Kitab 16: Uzlah
+            { q: "Apa manfaat utama uzlah bagi orang yang lemah iman di lingkungan yang rusak?", a: "Menjaga agama dari fitnah dan terhindar dari ghibah/riya'.", h: "Uzlah adalah benteng perlindungan."},
+            { q: "Konsep 'Khalwat fi Jalwat' yang ideal berarti...", a: "Badan bersama manusia, hati bersama Allah (sepi dalam ramai).", h: "Ini adalah uzlah tingkat 'Arifin."},
+            // Kitab 17: Safar
+            { q: "Mengapa Safar disebut 'sepotong dari azab' (قِطْعَةٌ مِنَ الْعَذَابِ)?", a: "Karena Safar memutus kenyamanan, tidur, dan makanan rutin.", h: "Safar identik dengan kesulitan."},
+            { q: "Selain doa orang terzalimi dan doa orang tua, doa siapakah yang mustajab tak diragukan lagi?", a: "Doa orang yang bepergian (musafir).", h: "Safar adalah momen kerentanan dan kebergantungan total."},
+            // Kitab 18: Sama' & Wajd
+            { q: "Al-Ghazali menyebut suara indah (saut hasan) pada dasarnya tidak haram, yang menentukan hukumnya adalah...", a: "Konteks, isi syair, dan dampaknya pada hati.", h: "Hukum musik adalah netral, tergantung penerimanya."},
+            { q: "Apa yang disebut 'Wajd' (Extase Spiritual)?", a: "Guncangan hati atau api yang menyala di hati saat Sang Kekasih (Allah) diingat.", h: "Ini adalah reaksi hati terhadap kebenaran."},
+            // Kitab 19: Amar Ma'ruf
+            { q: "Status hukum Amar Ma'ruf Nahi Munkar adalah...", a: "Fardhu Kifayah (Kewajiban Kolektif).", h: "Jika sudah ada yang melakukan, yang lain gugur dosanya."},
+            { q: "Jihad yang paling utama adalah mengatakan kebenaran di hadapan...", a: "Penguasa yang zalim.", h: "Ini adalah puncak perjuangan lisan."},
+            // Kitab 20: Akhlak Nubuwwah
+            { q: "Gelar apa yang diberikan kepada Nabi Muhammad SAW yang mencerminkan terjemahan hidup dari ajaran Ilahi?", a: "Al-Quran Berjalan (كَانَ خُلُقُهُ الْقُرْآنَ).", h: "Akhlak beliau adalah kitab suci yang terwujud."},
+            { q: "Hadits 'مَا ضَرَبَ رَسُولُ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ شَيْئًا قَطُّ بِيَدِهِ' menegaskan bahwa Nabi tidak pernah memukul apapun dengan tangannya, termasuk...", a: "Wanita (istri) dan pembantu.", h: "Contoh kelembutan beliau."},
+            // Kitab 21: Ajaib Al-Qalb
+            { q: "Al-Ghazali mengibaratkan hati (Qalb) sebagai...", a: "Raja anggota tubuh.", h: "Hati adalah pusat komando."},
+            { q: "Setan masuk melalui beberapa 'pintu', manakah yang bukan pintu masuk setan?", a: "Kesabaran.", h: "Setan tidak masuk melalui sifat terpuji."},
+            // Kitab 22: Riyadhah Jiwa
+            { q: "Bagaimana cara Al-Ghazali mencapai akhlak baik?", a: "Memaksa diri melakukan perbuatan baik sampai menjadi kebiasaan ringan (Metode Pembiasaan).", h: "Melawan nafsu di awal adalah kuncinya."},
+            { q: "Apa yang disebut Al-Ghazali sebagai 'obat' untuk orang sakit (berakhlak buruk)?", a: "Sedekah dan Akhlak yang Baik.", h: "Terapi yang menggabungkan harta dan moral."},
+            // Kitab 23: Dua Syahwat
+            { q: "Apa yang disebut 'Pokok segala maksiat' (أَصْلُ كُلِّ مَعْصِيَةٍ) oleh Al-Ghazali?", a: "Kenyang dan panjang angan-angan.", h: "Kekenyangan memicu banyak dosa."},
+            { q: "Hadits 'النَّظَرُ سَهْمٌ مَسْمُومٌ' menggambarkan pandangan adalah panah beracun dari...", a: "Iblis (Setan).", h: "Menjaga pandangan adalah langkah awal."},
+            // Kitab 24: Bahaya Lisan
+            { q: "Apa yang disebut 'Ghibah' (menggunjing) yang disamakan dengan memakan bangkai saudara?", a: "Menyebut aib orang lain yang ia benci jika mendengarnya.", h: "Definisi ghibah."},
+            { q: "Apa yang akan menjadi nasib panen dari lisan yang menjerumuskan manusia ke neraka?", a: "Panen dari lisan mereka (حَصَائِدُ أَلْسِنَتِهِمْ).", h: "Lisan adalah alat penjerumus terbesar."},
+            // Kitab 25: Marah & Hasad
+            { q: "Definisi 'Sombong' (الكِبْرُ) dalam hadits Nabi adalah menolak kebenaran dan...", a: "Meremehkan orang lain (غمط الناس).", h: "Sombong punya dua dimensi: vertikal dan horizontal."},
+            { q: "Sifat iri yang diperbolehkan (positif) karena ingin seperti orang lain dalam kebaikan tanpa ingin nikmat orang itu hilang adalah...", a: "Ghibtah.", h: "Lawan dari Hasad."},
+            // Kitab 26: Celaan Dunia
+            { q: "Al-Ghazali mengibaratkan Dunia (الدُّنْيَا) yang dikejar-kejar manusia seperti...", a: "Bangkai (جِيفَةٌ).", h: "Metafora yang sangat keras dari ulama."},
+            { q: "Bagaimana sikap mukmin yang benar terhadap dunia?", a: "Mengambil dunia sekadar bekal musafir (mentalitas transit).", h: "Seorang mukmin tidak membangun istana di jembatan."},
+            // Kitab 27: Kikir & Harta
+            { q: "Apa yang merupakan 'racun' dari harta?", a: "Menahannya (menjadi kikir).", h: "Harta adalah ular, ada racun dan penawar."},
+            { q: "Kekayaan sesungguhnya (غِنَى النَّفْسِ) menurut hadits adalah...", a: "Kaya jiwa (Qana'ah/merasa cukup).", h: "Kekayaan sejati bukan karena banyaknya harta."},
+            // Kitab 28: Jah & Riya
+            { q: "Apa yang disebut 'Syirik Kecil' (الشِّرْكُ الْأَصْغَرُ)?", a: "Riya (beramal untuk dilihat manusia).", h: "Riya membatalkan amal dan merusak tauhid."},
+            { q: "Menurut Al-Ghazali, apa yang menumbuhkan kemunafikan di hati?", a: "Cinta pangkat (Jah) dan harta (Mal).", h: "Dua serigala lapar bagi agama."},
+            // Kitab 29: Sombong & Ujub
+            { q: "Sifat 'Al-Kibriya' (Kesombongan) dan 'Al-'Azhamah' (Keagungan) adalah...", a: "Selendang dan Sarung khusus Allah.", h: "Manusia sombong berarti menantang hak prerogatif Tuhan."},
+            { q: "Ujub (kagum pada diri sendiri) dan Hasad (dengki) memiliki efek yang sama, yaitu...", a: "Memakan kebaikan (Hasanat) seperti api memakan kayu bakar.", h: "Sifat-sifat yang menghapus amal."},
+            // Kitab 30: Tertipu (Ghurur)
+            { q: "Apa definisi 'Ghurur' (Tipuan) yang utama?", a: "Merasa aman dan yakin masuk surga tanpa amal atau beramal tapi salah niat.", h: "Harapan tanpa usaha yang benar."},
+            { q: "Siapa yang disebut 'Orang Cerdas' (الْكَيِّسُ) dalam konteks muhasabah?", a: "Yang menghisab (mengevaluasi) dirinya dan beramal untuk kehidupan setelah mati.", h: "Lawan dari orang lemah (العَاجِزُ)."},
+            // Kitab 31: Taubat
+            { q: "Rukun taubat yang menjadi 'Hal' (keadaan hati) yang membakar adalah...", a: "Rasa penyesalan (Nadhm).", h: "Ini adalah emosi inti taubat."},
+            { q: "Taubat tidak cukup hanya istighfar lisan, jika dosa berkaitan dengan hak manusia, wajib dilakukan...", a: "Raddul Mazalim (Mengembalikan kezaliman).", h: "Hak manusia harus diselesaikan di dunia."},
+            // Kitab 32: Sabar & Syukur
+            { q: "Sabar didefinisikan sebagai keteguhan motif agama (bā’its dīnī) dalam melawan dorongan...", a: "Hawa nafsu (bā’its hawā).", h: "Sabar adalah pertarungan motivasi batin."},
+            { q: "Apa yang disebut 'pengikat nikmat' (قَيْدُ النِّعَمِ) agar nikmat tidak lepas/lari?", a: "Syukur.", h: "Syukur menjaga nikmat."},
+            // Kitab 33: Takut & Harap
+            { q: "Al-Ghazali menganalogikan Khauf dan Raja' sebagai dua...", a: "Sayap burung.", h: "Keduanya harus seimbang agar iman tidak pincang."},
+            { q: "Kapan seorang mukmin wajib memperbesar porsi Harap (Raja') daripada Takut (Khauf)?", a: "Saat sakit parah atau mendekati ajal.", h: "Meninggal harus dalam keadaan berprasangka baik kepada Allah."},
+            // Kitab 34: Fakir & Zuhud
+            { q: "Definisi zuhud yang benar menurut Al-Ghazali adalah...", a: "Hilangnya ketergantungan hati terhadap harta (bukan tidak memiliki harta).", h: "Zuhud adalah kondisi hati."},
+            { q: "Tingkatan praktik zuhud tertinggi adalah meninggalkan...", a: "Kelebihan yang halal (fudhul).", h: "Ditinggalkan karena khawatir hisabnya panjang."},
+            // Kitab 35: Tauhid & Tawakkal
+            { q: "Hadits 'اعْقِلْهَا وَتَوَكَّلْ' secara sempurna menggabungkan antara Tawakkal dan...", a: "Ikhtiar (Usaha/Kasb).", h: "Ikat unta dulu baru serahkan diri."},
+            { q: "Apa yang merupakan buah manis (hasil akhir) dari Tawakkal yang benar?", a: "Ridha (menerima ketetapan Allah).", h: "Setelah berusaha dan pasrah, hasilnya adalah ketenangan."},
+            // Kitab 36: Cinta (Mahabbah)
+            { q: "Al-Ghazali menempatkan Mahabbah (Cinta kepada Allah) sebagai...", a: "Tujuan tertinggi dari seluruh perjalanan spiritual (Puncak Maqamat).", h: "Semua maqam lain adalah persiapan."},
+            { q: "Apa indikasi cinta sejati yang paling sulit?", a: "Mendahulukan perintah Allah di atas hawa nafsu.", h: "Cinta harus dibuktikan dengan ketaatan."},
+            // Kitab 37: Niat, Ikhlas & Sidq
+            { q: "Niat diibaratkan sebagai 'nyawa' dan amal fisik diibaratkan sebagai 'tubuh'. Niat berfungsi mengubah kebiasaan (adat) menjadi...", a: "Ibadah.", h: "Ini adalah fungsi fundamental niat."},
+            { q: "Amal sebesar gunung bisa menjadi debu berterbangan (haba'an mantsura) jika kehilangan ruh...", a: "Keikhlasan.", h: "Ikhlas adalah syarat diterimanya amal."},
+            // Kitab 38: Muraqabah & Muhasabah
+            { q: "Langkah manajemen spiritual pertama, yaitu menetapkan target ibadah di awal hari, disebut...", a: "Musyaratah (Perjanjian Awal).", h: "Ini adalah tahap perencanaan."},
+            { q: "Inti dari Muraqabah adalah kesadaran bahwa Allah Maha Mengawasi, yang disebut juga sebagai maqam...", a: "Ihsan.", h: "Beribadah seolah melihat-Nya."},
+            // Kitab 39: Tafakkur
+            { q: "Ibadah akal yang paling utama, yang melahirkan ilmu, keadaan hati, dan amal, adalah...", a: "Tafakkur (Berpikir/Merenung).", h: "Berpikir sesaat lebih baik dari ibadah setahun."},
+            { q: "Obyek Tafakkur yang benar harus diarahkan pada...", a: "Makhluk ciptaan-Nya (langit, bumi, diri sendiri).", h: "Dilarang memikirkan Dzat-Nya."},
+            // Kitab 40: Mengingat Mati
+            { q: "Apa fungsi Dzikrul Maut (mengingat mati) yang utama?", a: "Memendekkan angan-angan (Tulul Amal) dan mendorong taubat.", h: "Kematian adalah pemutus kenikmatan."},
+            { q: "Apa yang merupakan 'hadiah berharga' (تُحْفَةُ الْمُؤْمِنِ) bagi seorang mukmin?", a: "Kematian.", h: "Mati adalah jembatan menuju Kekasih."}
+        ];
+
+        // Memastikan soal berjumlah 50 (menggunakan data 40 soal di atas dan menambahkan 10 soal acak tambahan)
+        const additionalQuizData = [
+            // Tambahan 1
+            { q: "Siapakah yang diberi gelar Hujjatul Islam?", a: "Imam Al-Ghazali.", h: "Gelar kehormatan beliau."},
+            { q: "Salah satu indikator 'Ulama Akhirat' adalah ketidaktertarikan pada...", a: "Pujian penguasa.", h: "Berbeda dengan ulama dunia."},
+            { q: "Dalam Kitab Taharah, apa yang disunnahkan Nabi pada setiap shalat jika tidak memberatkan umatnya?", a: "Bersiwak.", h: "Pembersih mulut."},
+            { q: "Hadits Qudsi 'الصَّوْمُ لِي وَأَنَا أَجْزِي بِهِ' menunjukkan puasa bersifat rahasia, yang artinya puasa untuk-Ku dan...", a: "Aku sendiri yang akan membalasnya.", h: "Balasan langsung dari Allah."},
+            { q: "Memilih pemimpin (amir) perjalanan saat safar bertujuan untuk...", a: "Menjaga keteraturan dan disiplin rombongan.", h: "Kepemimpinan adalah kunci jamaah."},
+            { q: "Apa kerugian bagi orang yang bergaul (tidak uzlah) tetapi tidak sabar atas gangguan mereka?", a: "Kehilangan pahala yang lebih besar (A'zham Ajran).", h: "Pahala sabar atas gangguan manusia itu besar."},
+            { q: "Konsep 'Menyandarkan hati sepenuhnya hanya kepada Allah sebagai Al-Wakil' adalah definisi dari...", a: "Tawakkal.", h: "Al-Wakil berarti Sang Penjamin."},
+            { q: "Dalam Kitab Niat, ibadah yang didorong murni karena rasa syukur dan cinta disebut 'Ibadah Orang...", a: "Merdeka (Ahrar).", h: "Bukan budak dan bukan pedagang."},
+            { q: "Pembalasan bagi orang yang menahan amarahnya (كَظْمُ الْغَيْظِ) dan memaafkan orang lain adalah...", a: "Dicintai oleh Allah (Allah mencintai orang yang berbuat kebaikan).", h: "Lihat QS. Ali Imran: 134."},
+            { q: "Apa yang disebut 'benteng' yang kokoh dari api neraka?", a: "Puasa.", h: "Puasa adalah perisai (Junnah)."},
+        ];
+        
+        // Gabungkan dan ambil 50 soal
+        const finalQuizData = [...quizData, ...additionalQuizData];
+        if (finalQuizData.length > 50) finalQuizData.length = 50; 
+        
+        let shuffledQuiz = [];
+        let currentQuizIndex = 0;
+        let score = 0;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function generateQuizOptions(question, correctAnswer, hint) {
+            const incorrectOptions = [];
+            // Mengambil 3 jawaban salah dari poin resume/matan/dalil lain secara acak
+            const allPossibleAnswers = [];
+            for (const key in dbIhya) {
+                const item = dbIhya[key];
+                item.resume.forEach(r => allPossibleAnswers.push(r.split('. ')[0].split(': ')[1] || r));
+                item.matan.forEach(m => allPossibleAnswers.push(m.id));
+                item.dalil.forEach(d => allPossibleAnswers.push(d.id));
+            }
+
+            let attempt = 0;
+            while (incorrectOptions.length < 3 && attempt < 100) {
+                const randomAnswer = allPossibleAnswers[Math.floor(Math.random() * allPossibleAnswers.length)];
+                // Pastikan jawaban salah unik dan berbeda dari jawaban benar
+                if (randomAnswer && randomAnswer !== correctAnswer && !incorrectOptions.includes(randomAnswer) && randomAnswer.length > 10) {
+                    incorrectOptions.push(randomAnswer);
+                }
+                attempt++;
+            }
+            
+            // Jika tidak cukup 3 dari data, tambahkan placeholder
+            while(incorrectOptions.length < 3) {
+                incorrectOptions.push(`Pilihan Lain Acak ${incorrectOptions.length + 1}`);
+            }
+
+            const options = [...incorrectOptions.slice(0, 3), correctAnswer];
+            return shuffleArray(options);
+        }
+
+        function startQuiz() {
+            // Reset state
+            score = 0;
+            currentQuizIndex = 0;
+            shuffledQuiz = shuffleArray([...finalQuizData]);
+            loadQuizQuestion(currentQuizIndex);
+        }
+
+        function loadQuizQuestion(index) {
+            const c = document.getElementById('quiz-area');
+            if (index >= shuffledQuiz.length) {
+                showQuizResult();
+                return;
+            }
+
+            const qData = shuffledQuiz[index];
+            const options = generateQuizOptions(qData.q, qData.a, qData.h);
+            const questionNumber = index + 1;
+            const totalQuestions = shuffledQuiz.length;
+
+            c.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="text-lg font-bold text-primary-600">Pertanyaan ${questionNumber} dari ${totalQuestions}</span>
+                        <span class="text-lg font-bold text-success-600">Skor: ${score}</span>
+                    </div>
+
+                    <div class="bg-white p-6 md:p-8 rounded-xl shadow-lg border-t-4 border-primary-500">
+                        <p class="text-xl font-semibold text-gray-800 mb-6 leading-relaxed">${qData.q}</p>
+                        <div id="options-container" class="space-y-4">
+                            ${options.map((opt, i) => `
+                                <button class="quiz-option w-full text-left p-4 rounded-lg border border-primary-200 bg-primary-50 text-gray-700 transition-all text-base" data-answer="${opt.replace(/"/g, '&quot;')}" onclick="checkAnswer(this, '${opt.replace(/'/g, '\\\'').replace(/"/g, '&quot;')}', '${qData.a.replace(/'/g, '\\\'').replace(/"/g, '&quot;')}')">
+                                    <span class="font-bold text-primary-500 mr-3">${String.fromCharCode(65 + i)}.</span> ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div id="hint-area" class="mt-6 p-4 rounded-lg bg-primary-100 border border-primary-200 hidden">
+                            <span class="font-bold text-sm text-primary-600">Hint:</span>
+                            <p class="text-sm text-gray-700 mt-1">${qData.h}</p>
+                        </div>
+                    </div>
+
+                    <div id="feedback-area" class="hidden p-4 rounded-lg shadow-md"></div>
+                    
+                    <div class="flex justify-between mt-8">
+                        <button onclick="showHint('${qData.h.replace(/'/g, '\\\'').replace(/"/g, '&quot;')}')" class="px-6 py-2 bg-sand-500 text-white font-bold rounded-lg shadow-md hover:bg-sand-600 transition-colors" id="hint-btn">
+                            Lihat Hint
+                        </button>
+                        <button onclick="nextQuiz()" class="px-6 py-2 bg-primary-500 text-white font-bold rounded-lg shadow-md hover:bg-primary-600 transition-colors disabled:opacity-50" disabled id="next-btn">
+                            Lanjut Soal &rarr;
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function checkAnswer(selectedButton, selectedAnswer, correctAnswer) {
+            // Menonaktifkan semua tombol setelah memilih
+            document.querySelectorAll('.quiz-option').forEach(btn => {
+                btn.classList.add('disabled');
+            });
+
+            const feedbackArea = document.getElementById('feedback-area');
+            const nextButton = document.getElementById('next-btn');
+
+            if (selectedAnswer === correctAnswer) {
+                score++;
+                selectedButton.classList.add('correct');
+                selectedButton.classList.remove('bg-primary-50');
+                feedbackArea.innerHTML = `
+                    <span class="font-bold text-success-700">✅ Jawaban Benar!</span>
+                `;
+                feedbackArea.classList.add('bg-success-100');
+                feedbackArea.classList.remove('bg-warning-100');
+            } else {
+                selectedButton.classList.add('wrong');
+                selectedButton.classList.remove('bg-primary-50');
+                
+                // Tandai jawaban yang benar
+                document.querySelectorAll('.quiz-option').forEach(btn => {
+                    if (btn.getAttribute('data-answer') === correctAnswer) {
+                        btn.classList.add('correct');
+                    }
+                });
+
+                feedbackArea.innerHTML = `
+                    <span class="font-bold text-warning-700">❌ Jawaban Salah.</span> Jawaban yang benar adalah: <span class="font-bold">${correctAnswer}</span>
+                `;
+                feedbackArea.classList.add('bg-warning-100');
+                feedbackArea.classList.remove('bg-success-100');
+            }
+
+            feedbackArea.classList.remove('hidden');
+            nextButton.disabled = false;
+            document.getElementById('hint-btn').disabled = true; // Nonaktifkan hint setelah menjawab
+            updateProgressDisplay(); // Update skor di sidebar jika ada
+        }
+
+        function showHint() {
+            document.getElementById('hint-area').classList.remove('hidden');
+        }
+
+        function nextQuiz() {
+            currentQuizIndex++;
+            loadQuizQuestion(currentQuizIndex);
+        }
+
+        function showQuizResult() {
+            const c = document.getElementById('quiz-area');
+            const total = shuffledQuiz.length;
+            const percentage = (score / total) * 100;
+            let message = "";
+            let color = "primary-500";
+            let emoji = "🌟";
+
+            if (percentage === 100) {
+                message = "Sempurna! Anda benar-benar menguasai seluruh intisari Ihya Ulumuddin.";
+                color = "success-600";
+                emoji = "🏆";
+            } else if (percentage >= 80) {
+                message = "Sangat Baik! Pemahaman Anda mendalam dan luar biasa.";
+                color = "primary-500";
+                emoji = "👍";
+            } else if (percentage >= 60) {
+                message = "Cukup Baik. Lanjutkan pengulangan untuk memperkuat pemahaman.";
+                color = "sand-500";
+                emoji = "🤔";
+            } else {
+                message = "Perlu pengulangan lebih lanjut. Jangan menyerah dan ulangi lagi materinya!";
+                color = "warning-500";
+                emoji = "😔";
+            }
+            
+            // Mengubah warna tombol di hasil
+            const buttonColor = percentage >= 80 ? 'bg-success-500 hover:bg-success-600' : 'bg-primary-500 hover:bg-primary-600';
+
+            c.innerHTML = `
+                <div class="fade-in text-center p-10 bg-white rounded-xl shadow-2xl border-t-8 border-${color} max-w-lg mx-auto">
+                    <div class="text-6xl mb-6">${emoji}</div>
+                    <h2 class="text-3xl font-bold text-gray-900 mb-4">Hasil Quiz Anda</h2>
+                    <p class="text-7xl font-extrabold text-${color} mb-6">${score}/${total}</p>
+                    <p class="text-lg text-gray-700 mb-8">${message}</p>
+                    <button onclick="startQuiz()" class="px-8 py-3 ${buttonColor} text-white font-bold rounded-lg shadow-lg transition-colors">
+                        Mulai Quiz Ulang
+                    </button>
+                </div>
+            `;
+        }
+
+
+        // =================================================================
+        // UI LOGIC (DIPERBARUI UNTUK MENDUKUNG PROGRESS DAN TEMA CALIBRI)
+        // =================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebarMenus();
+            updateProgressDisplay(); // Muat progres awal
+            loadPage('pengantar'); // Default load
+        });
+
+        function renderSidebarMenus() {
+            const menus = {
+                1: document.getElementById('rubu1-menu'),
+                2: document.getElementById('rubu2-menu'),
+                3: document.getElementById('rubu3-menu'),
+                4: document.getElementById('rubu4-menu')
+            };
+
+            for (let i = 1; i <= 40; i++) {
+                const k = dbIhya[i];
+                let rubu = 1;
+                if(i > 10) rubu = 2;
+                if(i > 20) rubu = 3;
+                if(i > 30) rubu = 4;
+
+                const btn = document.createElement('button');
+                const title = k ? k.t : `Kitab ${i}`;
+                const arabic = k ? k.a : `كتاب ${i}`;
+                
+                btn.className = `nav-item block w-full text-left px-4 py-2 text-sm text-gray-600 hover:bg-primary-100 transition-all flex items-center group relative`;
+                btn.id = `nav-${i}`;
+                btn.onclick = () => loadKitab(i);
+                
+                // Tambahkan placeholder status-icon
+                btn.innerHTML = `
+                    <span class="status-icon mr-2 w-4 inline-block"></span>
+                    <span class="truncate font-medium">${i}. ${title}</span>
+                    <span class="text-xs text-gray-300 font-serif group-hover:text-gray-500">${arabic}</span>
+                `;
+                menus[rubu].appendChild(btn);
+            }
+            // Panggil lagi untuk mengisi ikon status yang sudah ada
+            updateProgressDisplay();
+        }
+
+        function toggleDropdown(menuId, btn) {
+            const menu = document.getElementById(menuId);
+            menu.classList.toggle('hidden');
+            btn.parentElement.classList.toggle('dropdown-open');
+        }
+
+        // --- FUNGSI UTAMA LOAD KITAB ---
+        function loadKitab(kitabId) {
+            const c = document.getElementById('content-area');
+            const data = dbIhya[kitabId];
+            const isCompleted = getProgress()[kitabId];
+            
+            if (!data) {
+                c.innerHTML = `<div class="p-10 text-center text-xl text-warning-500">Kitab Nomor ${kitabId} Tidak Ditemukan.</div>`;
+                return;
+            }
+
+            // Atur class aktif di sidebar
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item-main').forEach(el => el.classList.remove('active'));
+            document.getElementById(`nav-${kitabId}`).classList.add('active');
+            
+            if(window.innerWidth < 768) document.getElementById('sidebar').classList.add('hidden');
+            document.querySelector('main').scrollTop = 0;
+
+            const buttonText = isCompleted ? '❌ Tandai Belum Selesai' : '✅ Tandai Sudah Dibaca';
+            const buttonColor = isCompleted ? 'bg-warning-500 hover:bg-warning-600' : 'bg-success-500 hover:bg-success-600';
+            const buttonAction = isCompleted ? `unmarkKitab(${kitabId})` : `markKitab(${kitabId})`;
+
+            let htmlContent = `
+                <div class="fade-in space-y-10">
+                    <header class="text-center py-6 px-4 bg-white rounded-xl shadow-lg border-b-4 border-primary-500">
+                        <p class="text-sm font-bold text-primary-500">Kitab ${kitabId} dari 40</p>
+                        <h1 class="text-3xl font-bold text-gray-900 mt-2">${data.t}</h1>
+                        <p class="text-xl arabic-text text-gray-700 mt-3 font-serif">${data.a}</p>
+                    </header>
+
+                    <!-- Tombol Progres -->
+                    <div class="text-center">
+                        <button onclick="${buttonAction}" class="px-8 py-3 text-white font-bold rounded-lg shadow-lg ${buttonColor} transition-colors transform hover:scale-[1.01]">
+                            ${buttonText}
+                        </button>
+                    </div>
+
+                    <!-- Ringkasan (Resume) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-t-2 border-primary-200">
+                        <h2 class="text-2xl font-semibold text-primary-800 mb-4 border-b pb-2">Intisari (5 Poin Utama)</h2>
+                        <ul class="space-y-4 text-gray-700 leading-relaxed list-inside">
+                            ${data.resume.map(r => `<li class="flex items-start gap-3"><span class="text-primary-500 font-extrabold text-xl leading-none">➤</span> <span>${r}</span></li>`).join('')}
+                        </ul>
+                    </div>
+
+                    <!-- Matan (Atsar & Hikmah) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-t-2 border-sand-200">
+                        <h2 class="text-2xl font-semibold text-sand-800 mb-4 border-b pb-2">Matan & Hikmah (Kutipan)</h2>
+                        <div class="space-y-6">
+                            ${data.matan.map(m => `
+                                <div class="border-l-4 border-sand-500 pl-4">
+                                    <p class="arabic-text text-gray-800 mb-1">${m.ar}</p>
+                                    <p class="text-sm italic text-gray-600 font-medium">"${m.id}"</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Dalil (Al-Quran & Hadits) -->
+                    <div class="bg-white p-6 rounded-xl shadow-lg border-t-2 border-success-200">
+                        <h2 class="text-2xl font-semibold text-success-800 mb-4 border-b pb-2">Dalil Pendukung (Ayat & Hadits)</h2>
+                        <div class="space-y-6">
+                            ${data.dalil.map(d => `
+                                <div class="border-l-4 border-success-500 pl-4">
+                                    <p class="text-sm font-bold text-success-700 mb-1">${d.src}</p>
+                                    <p class="arabic-text text-gray-800 mb-1 text-lg">${d.ar}</p>
+                                    <p class="text-sm text-gray-600">${d.id}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                </div>
+            `;
+            c.innerHTML = htmlContent;
+        }
+
+
+        function loadPage(page) {
+            const c = document.getElementById('content-area');
+            // Menghapus semua active class
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item-main').forEach(el => el.classList.remove('active'));
+            
+            if(window.innerWidth < 768) document.getElementById('sidebar').classList.add('hidden');
+            document.querySelector('main').scrollTop = 0;
+
+
+            if(page === 'pengantar') {
+                document.getElementById('btn-pengantar').classList.add('active');
+                
+                // --- KODE HTML PENGANTAR YANG SEMPAT TERPOTONG KINI LENGKAP ---
+                c.innerHTML = `
+                <div class="fade-in space-y-10">
+                    
+                    <header class="text-center py-10 bg-white rounded-3xl shadow-lg border border-gray-200 relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-success-500 via-sand-500 to-primary-500"></div>
+                        <h1 class="text-4xl md:text-5xl font-bold text-gray-900 mt-4 mb-4 tracking-tight">Pengantar Kitab</h1>
+                        <p class="text-xl text-gray-600 font-light">Struktur Agung Ihya Ulumuddin</p>
+                        <p class="text-xs italic mt-4 text-gray-400">Kitab Ihya Ulumuddin dibagi menjadi empat bagian (Rubu') yang mencerminkan tahapan spiritual.</p>
+                        ${''}
+                    </header>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <div class="rubu-card bg-white border-l-4 border-success-500 rounded-xl p-6 shadow-md cursor-pointer relative overflow-hidden group hover:border-success-600 transition-all">
+                            <div class="flex justify-between items-center mb-2">
+                                <h2 class="text-2xl font-bold text-success-800">Rubu' I: Al-Ibadat</h2>
+                                <span class="text-success-100 text-4xl font-bold group-hover:text-success-200 transition-colors">I</span>
+                            </div>
+                            <p class="text-gray-600 text-sm mb-2">Fondasi hubungan vertikal hamba dengan Allah (Hablum Minallah).</p>
+                            
+                            <div class="kitab-dropdown bg-success-50 rounded-lg px-4 pb-2">
+                                <ul class="space-y-2 text-sm text-success-900 mt-2">
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(1)"><b>1.</b> Ilmu</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(2)"><b>2.</b> Aqidah</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(3)"><b>3.</b> Taharah (Bersuci)</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(4)"><b>4.</b> Shalat</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(5)"><b>5.</b> Zakat</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(6)"><b>6.</b> Puasa</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(7)"><b>7.</b> Haji</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(8)"><b>8.</b> Adab Quran</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(9)"><b>9.</b> Dzikir & Doa</li>
+                                    <li class="flex gap-2 hover:text-success-700 cursor-pointer" onclick="loadKitab(10)"><b>10.</b> Wirid Waktu</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="rubu-card bg-white border-l-4 border-sand-500 rounded-xl p-6 shadow-md cursor-pointer relative overflow-hidden group hover:border-sand-600 transition-all">
+                            <div class="flex justify-between items-center mb-2">
+                                <h2 class="text-2xl font-bold text-sand-800">Rubu' II: Al-Adat</h2>
+                                <span class="text-sand-100 text-4xl font-bold group-hover:text-sand-200 transition-colors">II</span>
+                            </div>
+                            <p class="text-gray-600 text-sm mb-2">Etika sosial dan aktivitas keseharian bernilai ibadah (Hablum Minannas).</p>
+                            
+                            <div class="kitab-dropdown bg-sand-50 rounded-lg px-4 pb-2">
+                                <ul class="space-y-2 text-sm text-sand-900 mt-2">
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(11)"><b>11.</b> Adab Makan</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(12)"><b>12.</b> Adab Nikah</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(13)"><b>13.</b> Adab Usaha/Bisnis</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(14)"><b>14.</b> Halal Haram</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(15)"><b>15.</b> Persahabatan</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(16)"><b>16.</b> Uzlah (Menyendiri)</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(17)"><b>17.</b> Adab Safar</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(18)"><b>18.</b> Sama' (Musik/Seni)</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(19)"><b>19.</b> Amar Ma'ruf</li>
+                                    <li class="flex gap-2 hover:text-sand-700 cursor-pointer" onclick="loadKitab(20)"><b>20.</b> Akhlak Nabi</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="rubu-card bg-white border-l-4 border-warning-500 rounded-xl p-6 shadow-md cursor-pointer relative overflow-hidden group hover:border-warning-600 transition-all">
+                            <div class="flex justify-between items-center mb-2">
+                                <h2 class="text-2xl font-bold text-warning-800">Rubu' III: Al-Muhlikat</h2>
+                                <span class="text-warning-100 text-4xl font-bold group-hover:text-warning-200 transition-colors">III</span>
+                            </div>
+                            <p class="text-gray-600 text-sm mb-2">Hal-hal yang membinasakan hati dan harus dibersihkan (Takhalli).</p>
+                            
+                            <div class="kitab-dropdown bg-warning-50 rounded-lg px-4 pb-2">
+                                <ul class="space-y-2 text-sm text-warning-900 mt-2">
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(21)"><b>21.</b> Keajaiban Hati</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(22)"><b>22.</b> Riyadhah Jiwa</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(23)"><b>23.</b> Dua Syahwat</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(24)"><b>24.</b> Bahaya Lisan</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(25)"><b>25.</b> Marah & Hasad</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(26)"><b>26.</b> Celaan Dunia</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(27)"><b>27.</b> Celaan Kikir</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(28)"><b>28.</b> Celaan Pangkat/Riya</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(29)"><b>29.</b> Sombong & Ujub</li>
+                                    <li class="flex gap-2 hover:text-warning-700 cursor-pointer" onclick="loadKitab(30)"><b>30.</b> Tipuan (Ghurur)</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="rubu-card bg-white border-l-4 border-primary-500 rounded-xl p-6 shadow-md cursor-pointer relative overflow-hidden group hover:border-primary-600 transition-all">
+                            <div class="flex justify-between items-center mb-2">
+                                <h2 class="text-2xl font-bold text-primary-800">Rubu' IV: Al-Munjiyat</h2>
+                                <span class="text-primary-100 text-4xl font-bold group-hover:text-primary-200 transition-colors">IV</span>
+                            </div>
+                            <p class="text-gray-600 text-sm mb-2">Hal-hal yang menyelamatkan dan menghiasi hati (Tahalli).</p>
+                            
+                            <div class="kitab-dropdown bg-primary-50 rounded-lg px-4 pb-2">
+                                <ul class="space-y-2 text-sm text-primary-900 mt-2">
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(31)"><b>31.</b> Taubat</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(32)"><b>32.</b> Sabar & Syukur</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(33)"><b>33.</b> Takut & Harap</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(34)"><b>34.</b> Fakir & Zuhud</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(35)"><b>35.</b> Tauhid & Tawakkal</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(36)"><b>36.</b> Cinta (Mahabbah)</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(37)"><b>37.</b> Niat, Ikhlas & Sidq</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(38)"><b>38.</b> Muraqabah & Muhasabah</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(39)"><b>39.</b> Tafakkur (Renungan)</li>
+                                    <li class="flex gap-2 hover:text-primary-700 cursor-pointer" onclick="loadKitab(40)"><b>40.</b> Mengingat Mati</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            } else if (page === 'biografi') {
+                document.getElementById('btn-biografi').classList.add('active');
+                c.innerHTML = `
+                    <div class="fade-in space-y-8 p-6 bg-white rounded-xl shadow-lg border-t-4 border-primary-600">
+                        <h1 class="text-4xl font-bold text-primary-800 border-b pb-3">👳 Biografi Imam Al-Ghazali</h1>
+                        <p class="text-lg text-gray-700 italic">Abu Hamid Muhammad bin Muhammad al-Ghazali (450–505 H / 1058–1111 M), yang digelari **Hujjatul Islam** (Pembela Islam), adalah seorang ulama, filsuf, teolog, dan sufi Persia. Kehidupannya terbagi menjadi tiga fase besar, yang tercermin dalam karyanya, *Ihya Ulumuddin*.</p>
+                        
+                        <div class="grid md:grid-cols-3 gap-6 text-center">
+                            <div class="p-4 rounded-lg bg-sand-50 border border-sand-200">
+                                <p class="text-xl font-bold text-sand-800">Fase 1: Intelektual</p>
+                                <p class="text-sm text-gray-600 mt-1">Belajar di Madrasah Nizhamiyah. Mencapai puncak karier akademis di Baghdad. Fokus pada Fiqih, Kalam, dan Filsafat.</p>
+                            </div>
+                            <div class="p-4 rounded-lg bg-warning-50 border border-warning-200">
+                                <p class="text-xl font-bold text-warning-800">Fase 2: Krisis Spiritual (Uzlah)</p>
+                                <p class="text-sm text-gray-600 mt-1">Mengalami keraguan (skeptisisme) dan krisis eksistensial. Meninggalkan Baghdad, melakukan perjalanan spiritual selama 11 tahun (Uzlah). Menemukan kebenaran melalui Tasawuf.</p>
+                            </div>
+                            <div class="p-4 rounded-lg bg-success-50 border border-success-200">
+                                <p class="text-xl font-bold text-success-800">Fase 3: Integrasi</p>
+                                <p class="text-sm text-gray-600 mt-1">Kembali mengajar dengan pendekatan baru yang menyatukan Fiqih (Syariat) dan Tasawuf (Hati). Menulis Ihya Ulumuddin.</p>
+                            </div>
+                        </div>
+
+                        <div class="pt-4">
+                            <h2 class="text-2xl font-semibold text-primary-600 border-b pb-2">Infografis Kitab Ihya Ulumuddin</h2>
+                            <p class="text-gray-700 mt-4">Kitab ini adalah puncak sintesis ajaran Islam yang terdiri dari 4 Rubu' (bagian) dengan 10 kitab per Rubu', total 40 Kitab. Ini adalah peta jalan menuju kebahagiaan akhirat (Sa'adah Al-Ukhrawiyyah).</p>
+                            ${''}
+                        </div>
+                    </div>
+                `;
+            } else if (page === 'quiz') {
+                document.getElementById('btn-quiz').classList.add('active');
+                c.innerHTML = `
+                    <div class="fade-in">
+                        <h1 class="text-3xl font-bold text-primary-800 mb-6 border-b pb-2">🧠 Uji Pemahaman: 50 Pertanyaan Intisari Ihya</h1>
+                        <div id="quiz-area" class="space-y-6">
+                            <div class="bg-white p-8 rounded-xl shadow-lg border-l-4 border-sand-500 text-center">
+                                <p class="text-lg text-gray-700 mb-6">Uji pemahaman Anda mengenai 40 Kitab Ihya Ulumuddin. Terdapat 50 pertanyaan acak. Skor Anda akan tercatat di akhir sesi.</p>
+                                <button onclick="startQuiz()" class="px-8 py-3 bg-success-500 text-white font-bold rounded-lg shadow-lg hover:bg-success-600 transition-colors text-xl">
+                                    Mulai Quiz Sekarang!
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                // Quiz akan dimulai dari sini oleh tombol
+            }
+        }
+    </script>
+</body>
+</html>
